@@ -2,109 +2,219 @@
 const API_URL = "https://steampulse-api.s-sawano-2025.workers.dev";
 
 document.addEventListener("DOMContentLoaded", () => {
-    const main = document.querySelector(".main");
-    const links = document.querySelectorAll(".sidebar a");
+  const gameList = document.getElementById("game-list");
+  const searchInput = document.getElementById("game-search");
+  const sortSelect = document.getElementById("game-sort");
+  const errorArea = document.getElementById("error-area");
 
-    let steamData = null;
-    let apiError = "";
+  let steamData = null;
+  let currentPage = "dashboard";
 
-    async function loadSteamData() {
-        main.innerHTML = "<h2>Steamデータを取得中...</h2>";
+  // HTMLへの不正な文字列の混入を防ぐ
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[char]);
+  }
 
-        try {
-            const response = await fetch(API_URL + "/games");
-            const data = await response.json();
+  function formatHours(minutes) {
+    return (Number(minutes || 0) / 60).toFixed(1);
+  }
 
-            if (!response.ok) {
-                throw new Error(data.error || "API接続エラー");
-            }
+  function showError(message) {
+    errorArea.hidden = false;
+    document.getElementById("error-message").textContent =
+      "データを取得できませんでした: " + message;
+  }
 
-            steamData = data;
-            apiError = "";
-            showDashboard();
+  function hideError() {
+    errorArea.hidden = true;
+  }
 
-        } catch (error) {
-            apiError = error.message;
-            main.innerHTML = `
-                <h2>接続エラー</h2>
-                <p>${apiError}</p>
-                <button id="retry">再接続</button>
-            `;
+  async function loadSteamData() {
+    gameList.innerHTML =
+      '<div class="loading">Steamデータを取得しています...</div>';
 
-            document.querySelector("#retry")
-                .addEventListener("click", loadSteamData);
-        }
+    hideError();
+
+    try {
+      const response = await fetch(API_URL + "/games", {
+        method: "GET",
+        cache: "no-store"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "API接続エラー");
+      }
+
+      if (!Array.isArray(data.games)) {
+        throw new Error("APIのデータ形式が正しくありません");
+      }
+
+      steamData = data;
+
+      updateStatistics();
+      renderGames();
+    } catch (error) {
+      gameList.innerHTML =
+        '<div class="empty-state">Steamデータを読み込めませんでした。</div>';
+
+      showError(error.message || "不明なエラー");
+    }
+  }
+
+  function updateStatistics() {
+    if (!steamData) return;
+
+    document.getElementById("total-hours").textContent =
+      formatHours(steamData.totalPlaytimeMinutes);
+
+    document.getElementById("total-games").textContent =
+      Number(steamData.totalGames ?? steamData.games.length).toLocaleString();
+
+    document.getElementById("achievement-count").textContent = "--";
+  }
+
+  function renderGames() {
+    if (!steamData) return;
+
+    let games = [...steamData.games];
+
+    const keyword = searchInput.value.trim().toLowerCase();
+
+    if (keyword) {
+      games = games.filter(game =>
+        String(game.name || "").toLowerCase().includes(keyword)
+      );
     }
 
-    function showDashboard() {
-        const hours = (
-            steamData.totalPlaytimeMinutes / 60
-        ).toFixed(1);
-
-        main.innerHTML = `
-            <h2>ダッシュボード</h2>
-
-            <section class="stats">
-                <div class="stat-card">
-                    <h3>総プレイ時間</h3>
-                    <p>${hours} 時間</p>
-                </div>
-
-                <div class="stat-card">
-                    <h3>所有ゲーム数</h3>
-                    <p>${steamData.totalGames} 本</p>
-                </div>
-
-                <div class="stat-card">
-                    <h3>最近遊んだゲーム</h3>
-                    <p>別途対応予定</p>
-                </div>
-            </section>
-
-            <section class="game-section">
-                <h2>Steam接続状態</h2>
-                <p>Steamデータ取得成功！</p>
-            </section>
-        `;
+    if (sortSelect.value === "name") {
+      games.sort((a, b) =>
+        String(a.name || "").localeCompare(String(b.name || ""))
+      );
+    } else {
+      games.sort((a, b) =>
+        Number(b.playtime_forever || 0) -
+        Number(a.playtime_forever || 0)
+      );
     }
 
-    function showGames(ranking = false) {
-        if (!steamData) {
-            main.innerHTML = "<h2>データ待機中</h2>";
-            return;
-        }
-
-        const games = [...steamData.games].sort(
-            (a, b) => b.playtime_forever - a.playtime_forever
-        );
-
-        const rows = games.map((game, index) => `
-            <div class="stat-card">
-                <h3>${ranking ? (index + 1) + ". " : ""}${game.name}</h3>
-                <p>${(game.playtime_forever / 60).toFixed(1)} 時間</p>
-            </div>
-        `).join("");
-
-        main.innerHTML = `
-            <h2>${ranking ? "プレイ時間ランキング" : "ゲーム一覧"}</h2>
-            <section class="stats">${rows}</section>
-        `;
+    if (currentPage === "ranking") {
+      games.sort((a, b) =>
+        Number(b.playtime_forever || 0) -
+        Number(a.playtime_forever || 0)
+      );
     }
 
-    links.forEach(link => {
-        link.addEventListener("click", event => {
-            event.preventDefault();
+    if (games.length === 0) {
+      gameList.innerHTML =
+        '<div class="empty-state">該当するゲームがありません。</div>';
 
-            const name = link.textContent.trim();
+      document.getElementById("game-count").textContent = "";
+      return;
+    }
 
-            if (name === "ダッシュボード") showDashboard();
-            if (name === "ゲーム一覧") showGames();
-            if (name === "ランキング") showGames(true);
-            if (name === "設定") {
-                main.innerHTML = "<h2>設定</h2><p>SteamPulse設定</p>";
-            }
-        });
+    gameList.innerHTML = games.map((game, index) => {
+      const appId = Number(game.appid);
+      const validAppId = Number.isInteger(appId) && appId > 0;
+
+      const imageURL = validAppId
+        ? `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`
+        : "";
+
+      const playtime = Number(game.playtime_forever || 0);
+
+      const title = escapeHTML(game.name || "名称不明");
+
+      const rank = currentPage === "ranking"
+        ? `<span class="game-meta">#${index + 1} プレイ時間ランキング</span>`
+        : "";
+
+      const image = validAppId
+        ? `<img
+             class="game-thumb"
+             src="${imageURL}"
+             alt="${title}"
+             loading="lazy"
+             onerror="this.outerHTML='<div class=&quot;game-thumb game-thumb-fallback&quot;>?</div>'"
+           >`
+        : '<div class="game-thumb game-thumb-fallback">?</div>';
+
+      return `
+        <article class="game-row">
+          ${image}
+
+          <div class="game-details">
+            <h3 class="game-title">${title}</h3>
+            ${rank}
+            <div class="game-meta">Steamライブラリ</div>
+          </div>
+
+          <div class="game-playtime">
+            ${formatHours(playtime)} 時間
+            <small>${playtime.toLocaleString()} 分</small>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    document.getElementById("game-count").textContent =
+      `${games.length} / ${steamData.games.length} GAMES`;
+  }
+
+  function changePage(page) {
+    currentPage = page;
+
+    document.querySelectorAll(".topnav a").forEach(link => {
+      link.classList.toggle(
+        "active",
+        link.dataset.page === page
+      );
     });
 
-    loadSteamData();
+    const titles = {
+      dashboard: "ゲームライブラリ",
+      games: "ゲーム一覧",
+      ranking: "プレイ時間ランキング"
+    };
+
+    document.getElementById("section-title").textContent =
+      titles[page] || "ゲームライブラリ";
+
+    if (page === "dashboard") {
+      sortSelect.value = "time";
+    }
+
+    if (page === "ranking") {
+      sortSelect.value = "time";
+    }
+
+    renderGames();
+
+    document.querySelector(".section-block").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  document.querySelectorAll("[data-page]").forEach(link => {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      changePage(link.dataset.page);
+    });
+  });
+
+  searchInput.addEventListener("input", renderGames);
+  sortSelect.addEventListener("change", renderGames);
+
+  document.getElementById("retry-button")
+    .addEventListener("click", loadSteamData);
+
+  loadSteamData();
 });
