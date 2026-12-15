@@ -2,54 +2,121 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SteamPulse</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171a21">
+  <title>SteamPulse</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-    <header class="header">
-        <h1>SteamPulse</h1>
-        <p>あなたのSteamゲーム統計をひと目で。</p>
-    </header>
-
-    <nav class="sidebar">
-        <a href="#">ダッシュボード</a>
-        <a href="#">ゲーム一覧</a>
-        <a href="#">ランキング</a>
-        <a href="#">設定</a>
+  <header class="topbar">
+    <a class="brand" href="#" data-page="dashboard">
+      <span class="brand-mark">S</span>
+      <span>Steam<span class="brand-light">Pulse</span></span>
+    </a>
+    <nav class="topnav">
+      <a href="#" class="active" data-page="dashboard">ホーム</a>
+      <a href="#" data-page="games">ゲーム</a>
+      <a href="#" data-page="ranking">ランキング</a>
     </nav>
+    <div class="top-status">
+      <span class="status-dot"></span>
+      <span>PERSONAL DASHBOARD</span>
+    </div>
+  </header>
 
-    <main class="main">
-        <h2>ダッシュボード</h2>
+  <main class="page">
+    <section class="profile-hero">
+      <div class="profile-cover">
+        <div class="cover-glow"></div>
+        <div class="cover-label">YOUR STEAM PROFILE</div>
+      </div>
 
-        <section class="stats">
-            <div class="stat-card">
-                <h3>総プレイ時間</h3>
-                <p>-- 時間</p>
-            </div>
+      <div class="profile-content">
+        <div class="avatar" id="avatar">S</div>
+        <div class="profile-info">
+          <div class="profile-name-row">
+            <h1 id="player-name">Steam User</h1>
+            <span class="level-badge" id="steam-level">LVL --</span>
+          </div>
+          <div class="online-row">
+            <span class="status-dot muted"></span>
+            <span id="online-status">オンライン状態：未取得</span>
+          </div>
+          <p class="profile-caption">SteamPulse Personal Dashboard</p>
+        </div>
+        <a class="steam-link" href="https://steamcommunity.com/profiles/76561199878462762/" target="_blank" rel="noopener noreferrer">
+          Steamプロフィール ↗
+        </a>
+      </div>
+    </section>
 
-            <div class="stat-card">
-                <h3>所有ゲーム数</h3>
-                <p>-- 本</p>
-            </div>
+    <section class="stats-grid" id="stats">
+      <article class="stat-card">
+        <span class="stat-label">TOTAL PLAYTIME</span>
+        <strong id="total-hours">--</strong>
+        <span class="stat-unit">時間</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">GAMES OWNED</span>
+        <strong id="total-games">--</strong>
+        <span class="stat-unit">本</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">ACHIEVEMENTS</span>
+        <strong id="achievement-count">--</strong>
+        <span class="stat-unit">取得数：未取得</span>
+      </article>
+    </section>
 
-            <div class="stat-card">
-                <h3>最近遊んだゲーム</h3>
-                <p>データ待機中</p>
-            </div>
-        </section>
+    <section class="section-block">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">YOUR LIBRARY</p>
+          <h2 id="section-title">ゲームライブラリ</h2>
+        </div>
+        <div class="library-actions">
+          <input id="game-search" type="search" placeholder="ゲームを検索..." aria-label="ゲームを検索">
+          <select id="game-sort" aria-label="並び替え">
+            <option value="time">プレイ時間順</option>
+            <option value="name">名前順</option>
+          </select>
+        </div>
+      </div>
 
-        <section class="game-section">
-            <h2>ゲーム一覧</h2>
-            <p>Steamデータの接続を待っています。</p>
-        </section>
-    </main>
+      <div id="game-list" class="game-list">
+        <div class="loading">Steamデータを読み込んでいます...</div>
+      </div>
+      <p id="game-count" class="game-count"></p>
+    </section>
 
-    <footer>
-        <p>SteamPulse © 2026</p>
+    <section class="section-block achievement-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ACHIEVEMENTS</p>
+          <h2>実績</h2>
+        </div>
+      </div>
+      <div class="unavailable-panel">
+        <div class="unavailable-icon">🏆</div>
+        <div>
+          <strong>実績データは未接続です</strong>
+          <p>現在のAPIはゲーム一覧のみ取得しています。実績の取得には追加のAPI対応が必要です。</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="error-area" class="error-area" hidden>
+      <p id="error-message"></p>
+      <button id="retry-button" class="retry-button">再読み込み</button>
+    </div>
+
+    <footer class="footer">
+      <span>SteamPulse</span>
+      <span>Personal Steam Dashboard · 2026</span>
     </footer>
-<script src="js/app.js"></script>
+  </main>
+
+  <script src="js/app.js"></script>
 </body>
 </html>
