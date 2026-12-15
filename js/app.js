@@ -1,220 +1,230 @@
 
 const API_URL = "https://steampulse-api.s-sawano-2025.workers.dev";
 
-document.addEventListener("DOMContentLoaded", () => {
-  const gameList = document.getElementById("game-list");
-  const searchInput = document.getElementById("game-search");
-  const sortSelect = document.getElementById("game-sort");
-  const errorArea = document.getElementById("error-area");
+const $ = (id) => document.getElementById(id);
 
-  let steamData = null;
-  let currentPage = "dashboard";
+let allGames = [];
 
-  // HTMLへの不正な文字列の混入を防ぐ
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
-    })[char]);
+async function api(path) {
+  const response = await fetch(`${API_URL}${path}`);
+
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status}`);
   }
 
-  function formatHours(minutes) {
-    return (Number(minutes || 0) / 60).toFixed(1);
+  const data = await response.json();
+
+  if (data.error) {
+    throw new Error(data.error);
   }
 
-  function showError(message) {
-    errorArea.hidden = false;
-    document.getElementById("error-message").textContent =
-      "データを取得できませんでした: " + message;
+  return data;
+}
+
+function formatPlaytime(minutes) {
+  const hours = Math.floor((minutes || 0) / 60);
+  return `${hours.toLocaleString("ja-JP")} 時間`;
+}
+
+function setStatus(status) {
+  const statusElement = $("status");
+  const dot = $("status-dot");
+
+  statusElement.textContent = status || "Unknown";
+  dot.className = "status-dot";
+
+  if (status === "Offline") {
+    dot.classList.add("offline");
+  } else if (status === "Busy") {
+    dot.classList.add("busy");
+  } else if (["Away", "Snooze"].includes(status)) {
+    dot.classList.add("away");
+  } else {
+    dot.classList.add("online");
+  }
+}
+
+async function loadProfile() {
+  try {
+    const profile = await api("/profile");
+
+    $("username").textContent = profile.name || "Unknown";
+    $("avatar").src = profile.avatar || "";
+    $("profile-link").href = profile.profileUrl || "#";
+
+    setStatus(profile.status);
+  } catch (error) {
+    $("username").textContent = "プロフィール取得失敗";
+    setStatus("Offline");
+    console.error("Profile error:", error);
+  }
+}
+
+async function loadLevel() {
+  try {
+    const data = await api("/level");
+    $("steam-level").textContent = data.level ?? "--";
+  } catch (error) {
+    $("steam-level").textContent = "--";
+    console.error("Level error:", error);
+  }
+}
+
+function renderGames(games) {
+  const list = $("game-list");
+
+  if (!games.length) {
+    list.innerHTML = '<p class="empty-message">ゲームが見つかりません。</p>';
+    return;
   }
 
-  function hideError() {
-    errorArea.hidden = true;
+  list.innerHTML = games.map(game => {
+    const image = `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`;
+
+    return `
+      <article class="game-card">
+        <img
+          class="game-image"
+          src="${image}"
+          alt=""
+          loading="lazy"
+          onerror="this.style.visibility='hidden'"
+        >
+
+        <div class="game-info">
+          <h3>${escapeHTML(game.name || "Unknown Game")}</h3>
+          <p>プレイ時間：${formatPlaytime(game.playtime_forever)}</p>
+        </div>
+
+        <div class="game-actions">
+          <button
+            class="achievement-button"
+            data-appid="${Number(game.appid)}"
+            data-name="${escapeHTML(game.name || "Unknown Game")}"
+          >
+            実績を見る
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+async function loadGames() {
+  try {
+    const data = await api("/games");
+
+    allGames = data.games || [];
+
+    $("total-games").textContent =
+      (data.totalGames ?? allGames.length).toLocaleString("ja-JP");
+
+    $("total-hours").textContent =
+      formatPlaytime(data.totalPlaytimeMinutes);
+
+    allGames.sort((a, b) =>
+      (b.playtime_forever || 0) - (a.playtime_forever || 0)
+    );
+
+    renderGames(allGames);
+  } catch (error) {
+    $("game-list").innerHTML =
+      '<p class="error-message">ゲーム一覧を取得できませんでした。</p>';
+
+    console.error("Games error:", error);
   }
+}
 
-  async function loadSteamData() {
-    gameList.innerHTML =
-      '<div class="loading">Steamデータを取得しています...</div>';
+async function loadAchievements(appid, gameName) {
+  const panel = $("achievement-panel");
 
-    hideError();
+  panel.innerHTML =
+    '<p class="loading">実績を読み込んでいます...</p>';
 
-    try {
-      const response = await fetch(API_URL + "/games", {
-        method: "GET",
-        cache: "no-store"
-      });
+  try {
+    const data = await api(`/achievements?appid=${appid}`);
 
-      const data = await response.json();
+    const achievements = data.achievements || [];
 
-      if (!response.ok) {
-        throw new Error(data.error || "API接続エラー");
-      }
+    $("total-achievements").textContent =
+      Number(data.totalUnlocked || 0).toLocaleString("ja-JP");
 
-      if (!Array.isArray(data.games)) {
-        throw new Error("APIのデータ形式が正しくありません");
-      }
-
-      steamData = data;
-
-      updateStatistics();
-      renderGames();
-    } catch (error) {
-      gameList.innerHTML =
-        '<div class="empty-state">Steamデータを読み込めませんでした。</div>';
-
-      showError(error.message || "不明なエラー");
-    }
-  }
-
-  function updateStatistics() {
-    if (!steamData) return;
-
-    document.getElementById("total-hours").textContent =
-      formatHours(steamData.totalPlaytimeMinutes);
-
-    document.getElementById("total-games").textContent =
-      Number(steamData.totalGames ?? steamData.games.length).toLocaleString();
-
-    document.getElementById("achievement-count").textContent = "--";
-  }
-
-  function renderGames() {
-    if (!steamData) return;
-
-    let games = [...steamData.games];
-
-    const keyword = searchInput.value.trim().toLowerCase();
-
-    if (keyword) {
-      games = games.filter(game =>
-        String(game.name || "").toLowerCase().includes(keyword)
-      );
-    }
-
-    if (sortSelect.value === "name") {
-      games.sort((a, b) =>
-        String(a.name || "").localeCompare(String(b.name || ""))
-      );
-    } else {
-      games.sort((a, b) =>
-        Number(b.playtime_forever || 0) -
-        Number(a.playtime_forever || 0)
-      );
-    }
-
-    if (currentPage === "ranking") {
-      games.sort((a, b) =>
-        Number(b.playtime_forever || 0) -
-        Number(a.playtime_forever || 0)
-      );
-    }
-
-    if (games.length === 0) {
-      gameList.innerHTML =
-        '<div class="empty-state">該当するゲームがありません。</div>';
-
-      document.getElementById("game-count").textContent = "";
+    if (!achievements.length) {
+      panel.innerHTML =
+        '<p class="empty-message">このゲームの実績情報は取得できませんでした。</p>';
       return;
     }
 
-    gameList.innerHTML = games.map((game, index) => {
-      const appId = Number(game.appid);
-      const validAppId = Number.isInteger(appId) && appId > 0;
+    const unlocked = achievements.filter(item => item.achieved);
 
-      const imageURL = validAppId
-        ? `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`
-        : "";
+    panel.innerHTML = `
+      <h3>${escapeHTML(gameName)}</h3>
+      <p class="stat-label">
+        ${unlocked.length} / ${achievements.length} 実績解除
+      </p>
 
-      const playtime = Number(game.playtime_forever || 0);
+      <div class="achievement-list">
+        ${achievements.map(item => `
+          <div class="achievement-item ${item.achieved ? "" : "locked"}">
+            <img
+              src="${escapeHTML(item.icon || item.icongray || "")}"
+              alt=""
+              loading="lazy"
+            >
 
-      const title = escapeHTML(game.name || "名称不明");
-
-      const rank = currentPage === "ranking"
-        ? `<span class="game-meta">#${index + 1} プレイ時間ランキング</span>`
-        : "";
-
-      const image = validAppId
-        ? `<img
-             class="game-thumb"
-             src="${imageURL}"
-             alt="${title}"
-             loading="lazy"
-             onerror="this.outerHTML='<div class=&quot;game-thumb game-thumb-fallback&quot;>?</div>'"
-           >`
-        : '<div class="game-thumb game-thumb-fallback">?</div>';
-
-      return `
-        <article class="game-row">
-          ${image}
-
-          <div class="game-details">
-            <h3 class="game-title">${title}</h3>
-            ${rank}
-            <div class="game-meta">Steamライブラリ</div>
+            <div>
+              <strong>${escapeHTML(item.displayName || item.name)}</strong>
+              <p>${escapeHTML(item.description || (item.achieved ? "解除済み" : "未解除"))}</p>
+            </div>
           </div>
+        `).join("")}
+      </div>
+    `;
+  } catch (error) {
+    panel.innerHTML =
+      '<p class="error-message">実績を取得できませんでした。プロフィールの公開設定などを確認してください。</p>';
 
-          <div class="game-playtime">
-            ${formatHours(playtime)} 時間
-            <small>${playtime.toLocaleString()} 分</small>
-          </div>
-        </article>
-      `;
-    }).join("");
-
-    document.getElementById("game-count").textContent =
-      `${games.length} / ${steamData.games.length} GAMES`;
+    console.error("Achievements error:", error);
   }
+}
 
-  function changePage(page) {
-    currentPage = page;
+$("game-search").addEventListener("input", event => {
+  const keyword = event.target.value.trim().toLowerCase();
 
-    document.querySelectorAll(".topnav a").forEach(link => {
-      link.classList.toggle(
-        "active",
-        link.dataset.page === page
-      );
-    });
+  const filtered = allGames.filter(game =>
+    (game.name || "").toLowerCase().includes(keyword)
+  );
 
-    const titles = {
-      dashboard: "ゲームライブラリ",
-      games: "ゲーム一覧",
-      ranking: "プレイ時間ランキング"
-    };
-
-    document.getElementById("section-title").textContent =
-      titles[page] || "ゲームライブラリ";
-
-    if (page === "dashboard") {
-      sortSelect.value = "time";
-    }
-
-    if (page === "ranking") {
-      sortSelect.value = "time";
-    }
-
-    renderGames();
-
-    document.querySelector(".section-block").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  }
-
-  document.querySelectorAll("[data-page]").forEach(link => {
-    link.addEventListener("click", event => {
-      event.preventDefault();
-      changePage(link.dataset.page);
-    });
-  });
-
-  searchInput.addEventListener("input", renderGames);
-  sortSelect.addEventListener("change", renderGames);
-
-  document.getElementById("retry-button")
-    .addEventListener("click", loadSteamData);
-
-  loadSteamData();
+  renderGames(filtered);
 });
+
+$("game-list").addEventListener("click", event => {
+  const button = event.target.closest(".achievement-button");
+
+  if (!button) return;
+
+  const appid = button.dataset.appid;
+  const name = button.dataset.name;
+
+  loadAchievements(appid, name);
+});
+
+async function initialize() {
+  await Promise.all([
+    loadProfile(),
+    loadLevel(),
+    loadGames()
+  ]);
+}
+
+initialize();
