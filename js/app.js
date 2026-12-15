@@ -1,31 +1,55 @@
 
 const API_URL = "https://steampulse-api.s-sawano-2025.workers.dev";
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 let allGames = [];
 
+// API
 async function api(path) {
   const response = await fetch(`${API_URL}${path}`);
 
-  if (!response.ok) {
-    throw new Error(`API error: ${response.status}`);
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`Invalid API response: ${response.status}`);
   }
 
-  const data = await response.json();
-
-  if (data.error) {
-    throw new Error(data.error);
+  if (!response.ok || data.error) {
+    throw new Error(
+      data.details || data.error || `API error: ${response.status}`
+    );
   }
 
   return data;
 }
 
-function formatPlaytime(minutes) {
-  const hours = Math.floor((minutes || 0) / 60);
-  return `${hours.toLocaleString("ja-JP")} 時間`;
+// HTML安全化
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
 
+// プレイ時間
+function formatPlaytime(minutes) {
+  const hours = Math.floor((minutes || 0) / 60);
+  const remainingMinutes = (minutes || 0) % 60;
+
+  if (hours === 0) {
+    return `${remainingMinutes}分`;
+  }
+
+  return `${hours.toLocaleString("ja-JP")}時間`;
+}
+
+// ステータス
 function setStatus(status) {
   const statusElement = $("status");
   const dot = $("status-dot");
@@ -44,82 +68,143 @@ function setStatus(status) {
   }
 }
 
+// プロフィール
 async function loadProfile() {
   try {
     const profile = await api("/profile");
 
     $("username").textContent = profile.name || "Unknown";
-    $("avatar").src = profile.avatar || "";
+
+    const avatar = $("avatar");
+    avatar.src = profile.avatar || "";
+    avatar.onerror = () => {
+      avatar.style.visibility = "hidden";
+    };
+
     $("profile-link").href = profile.profileUrl || "#";
 
     setStatus(profile.status);
+
   } catch (error) {
     $("username").textContent = "プロフィール取得失敗";
     setStatus("Offline");
+
     console.error("Profile error:", error);
   }
 }
 
+// Steamレベル
 async function loadLevel() {
   try {
     const data = await api("/level");
+
     $("steam-level").textContent = data.level ?? "--";
+
   } catch (error) {
     $("steam-level").textContent = "--";
+
     console.error("Level error:", error);
   }
 }
 
+// ゲーム画像のフォールバック
+function setupGameImages() {
+  document.querySelectorAll(".game-image[data-image]").forEach(img => {
+    img.addEventListener("error", () => {
+      const stage = Number(img.dataset.stage || 0);
+
+      const icon = img.dataset.icon;
+      const logo = img.dataset.logo;
+
+      if (stage === 0 && icon) {
+        img.dataset.stage = "1";
+        img.src = icon;
+        return;
+      }
+
+      if (stage <= 1 && logo) {
+        img.dataset.stage = "2";
+        img.src = logo;
+        return;
+      }
+
+      const placeholder = document.createElement("div");
+
+      placeholder.className = "game-image game-image-placeholder";
+      placeholder.textContent = "NO IMAGE";
+      placeholder.setAttribute("aria-label", "画像なし");
+
+      img.replaceWith(placeholder);
+
+    }, { once: true });
+  });
+}
+
+// ゲーム一覧表示
 function renderGames(games) {
   const list = $("game-list");
 
   if (!games.length) {
-    list.innerHTML = '<p class="empty-message">ゲームが見つかりません。</p>';
+    list.innerHTML =
+      '<p class="empty-message">ゲームが見つかりません。</p>';
     return;
   }
 
   list.innerHTML = games.map(game => {
-    const image = `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`;
+    const appid = Number(game.appid);
+
+    const header =
+      `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`;
+
+    const icon = game.img_icon_url
+      ? `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${encodeURIComponent(game.img_icon_url)}.jpg`
+      : "";
+
+    const logo = game.img_logo_url
+      ? `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${encodeURIComponent(game.img_logo_url)}.jpg`
+      : "";
 
     return `
       <article class="game-card">
+
         <img
           class="game-image"
-          src="${image}"
-          alt=""
+          data-image="true"
+          data-stage="0"
+          data-icon="${escapeHTML(icon)}"
+          data-logo="${escapeHTML(logo)}"
+          src="${header}"
+          alt="${escapeHTML(game.name || "Game")}"
           loading="lazy"
-          onerror="this.style.visibility='hidden'"
         >
 
         <div class="game-info">
           <h3>${escapeHTML(game.name || "Unknown Game")}</h3>
-          <p>プレイ時間：${formatPlaytime(game.playtime_forever)}</p>
+
+          <p>
+            プレイ時間：
+            ${formatPlaytime(game.playtime_forever)}
+          </p>
         </div>
 
         <div class="game-actions">
           <button
             class="achievement-button"
-            data-appid="${Number(game.appid)}"
+            data-appid="${appid}"
             data-name="${escapeHTML(game.name || "Unknown Game")}"
           >
             実績を見る
           </button>
         </div>
+
       </article>
     `;
   }).join("");
+
+  setupGameImages();
 }
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
+// ゲーム一覧取得
 async function loadGames() {
   try {
     const data = await api("/games");
@@ -133,10 +218,12 @@ async function loadGames() {
       formatPlaytime(data.totalPlaytimeMinutes);
 
     allGames.sort((a, b) =>
-      (b.playtime_forever || 0) - (a.playtime_forever || 0)
+      (b.playtime_forever || 0) -
+      (a.playtime_forever || 0)
     );
 
     renderGames(allGames);
+
   } catch (error) {
     $("game-list").innerHTML =
       '<p class="error-message">ゲーム一覧を取得できませんでした。</p>';
@@ -145,6 +232,21 @@ async function loadGames() {
   }
 }
 
+// 実績アイコンのフォールバック
+function setupAchievementImages() {
+  document.querySelectorAll(".achievement-image").forEach(img => {
+    img.addEventListener("error", () => {
+      const placeholder = document.createElement("div");
+
+      placeholder.className = "achievement-icon-placeholder";
+      placeholder.textContent = "🏆";
+
+      img.replaceWith(placeholder);
+    }, { once: true });
+  });
+}
+
+// 実績取得
 async function loadAchievements(appid, gameName) {
   const panel = $("achievement-panel");
 
@@ -152,7 +254,9 @@ async function loadAchievements(appid, gameName) {
     '<p class="loading">実績を読み込んでいます...</p>';
 
   try {
-    const data = await api(`/achievements?appid=${appid}`);
+    const data = await api(
+      `/achievements?appid=${encodeURIComponent(appid)}`
+    );
 
     const achievements = data.achievements || [];
 
@@ -161,7 +265,7 @@ async function loadAchievements(appid, gameName) {
 
     if (!achievements.length) {
       panel.innerHTML =
-        '<p class="empty-message">このゲームの実績情報は取得できませんでした。</p>';
+        '<p class="empty-message">このゲームの実績情報はありません。</p>';
       return;
     }
 
@@ -169,35 +273,65 @@ async function loadAchievements(appid, gameName) {
 
     panel.innerHTML = `
       <h3>${escapeHTML(gameName)}</h3>
-      <p class="stat-label">
+
+      <p class="achievement-progress">
         ${unlocked.length} / ${achievements.length} 実績解除
       </p>
 
       <div class="achievement-list">
-        ${achievements.map(item => `
-          <div class="achievement-item ${item.achieved ? "" : "locked"}">
-            <img
-              src="${escapeHTML(item.icon || item.icongray || "")}"
-              alt=""
-              loading="lazy"
-            >
 
-            <div>
-              <strong>${escapeHTML(item.displayName || item.name)}</strong>
-              <p>${escapeHTML(item.description || (item.achieved ? "解除済み" : "未解除"))}</p>
+        ${achievements.map(item => {
+          const icon = item.icon || item.icongray || "";
+
+          return `
+            <div class="achievement-item ${item.achieved ? "" : "locked"}">
+
+              ${
+                icon
+                  ? `<img
+                      class="achievement-image"
+                      src="${escapeHTML(icon)}"
+                      alt=""
+                      loading="lazy"
+                    >`
+                  : `<div class="achievement-icon-placeholder">🏆</div>`
+              }
+
+              <div>
+                <strong>
+                  ${escapeHTML(item.displayName || item.name)}
+                </strong>
+
+                <p>
+                  ${escapeHTML(
+                    item.description ||
+                    (item.achieved ? "解除済み" : "未解除")
+                  )}
+                </p>
+              </div>
+
             </div>
-          </div>
-        `).join("")}
+          `;
+        }).join("")}
+
       </div>
     `;
+
+    setupAchievementImages();
+
   } catch (error) {
-    panel.innerHTML =
-      '<p class="error-message">実績を取得できませんでした。プロフィールの公開設定などを確認してください。</p>';
+    panel.innerHTML = `
+      <p class="error-message">
+        実績を取得できませんでした。
+        ${escapeHTML(error.message)}
+      </p>
+    `;
 
     console.error("Achievements error:", error);
   }
 }
 
+// ゲーム検索
 $("game-search").addEventListener("input", event => {
   const keyword = event.target.value.trim().toLowerCase();
 
@@ -208,6 +342,7 @@ $("game-search").addEventListener("input", event => {
   renderGames(filtered);
 });
 
+// 実績ボタン
 $("game-list").addEventListener("click", event => {
   const button = event.target.closest(".achievement-button");
 
@@ -219,6 +354,7 @@ $("game-list").addEventListener("click", event => {
   loadAchievements(appid, name);
 });
 
+// 初期化
 async function initialize() {
   await Promise.all([
     loadProfile(),
