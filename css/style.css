@@ -637,9 +637,9 @@ footer {
 .steampulse-avatar-frame {
   position: absolute;
   z-index: 3;
-  inset: -13%;
-  width: 126%;
-  height: 126%;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
   object-fit: contain;
   pointer-events: none;
   animation: steamFrameAppear 0.45s ease-out both;
