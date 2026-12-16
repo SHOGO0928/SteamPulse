@@ -78,6 +78,26 @@ async function loadProfileItems() {
   try {
     const data = await api("/profile-items");
     console.log("PROFILE ITEMS:", data);
+    let debugBox = document.getElementById("profile-items-debug");
+
+if (!debugBox) {
+  debugBox = document.createElement("pre");
+  debugBox.id = "profile-items-debug";
+  debugBox.style.cssText = `
+    margin: 15px;
+    padding: 15px;
+    background: #101820;
+    color: #71c98b;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    border: 1px solid #66c0f4;
+    border-radius: 8px;
+  `;
+  wrapper.parentNode.appendChild(debugBox);
+}
+
+debugBox.textContent = JSON.stringify(data, null, 2);
 
     const animatedAvatar = data.animatedAvatar || null;
     const avatarFrame = data.avatarFrame || null;
