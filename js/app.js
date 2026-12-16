@@ -76,9 +76,11 @@ async function loadProfileItems() {
   if (!avatar) return;
 
   try {
-    const data = await api("/profile-items");
-    console.log("PROFILE ITEMS:", data);
-    let debugBox = document.getElementById("profile-items-debug");
+const data = await api("/profile-items");
+
+console.log("PROFILE ITEMS:", data);
+
+let debugBox = document.getElementById("profile-items-debug");
 
 if (!debugBox) {
   debugBox = document.createElement("pre");
@@ -94,7 +96,7 @@ if (!debugBox) {
     border: 1px solid #66c0f4;
     border-radius: 8px;
   `;
-  wrapper.parentNode.appendChild(debugBox);
+  wrapper.parentNode.insertBefore(debugBox, wrapper.nextSibling);
 }
 
 debugBox.textContent = JSON.stringify(data, null, 2);
