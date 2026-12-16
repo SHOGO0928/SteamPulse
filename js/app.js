@@ -189,48 +189,77 @@ async function loadProfileItems() {
 
 
 
+
     // アバターフレーム
-    if (avatarFrame?.imageLarge || avatarFrame?.imageSmall) {
-      const frame = document.createElement("img");
+    if (
+      avatarFrame?.imageLarge ||
+      avatarFrame?.imageSmall ||
+      avatarFrame?.movieMp4 ||
+      avatarFrame?.movieWebm
+    ) {
+      const videoUrl =
+        avatarFrame.movieMp4 ||
+        avatarFrame.movieWebm ||
+        "";
 
-      frame.className = "steampulse-avatar-frame";
-      frame.alt = "";
-      frame.setAttribute("aria-hidden", "true");
+      if (videoUrl) {
+        const video = document.createElement("video");
 
-      const framePath =
-        avatarFrame.imageLarge ||
-        avatarFrame.imageSmall;
+        video.className = "steampulse-avatar-frame";
+        video.autoplay = true;
+        video.loop = true;
+        video.muted = true;
+        video.playsInline = true;
 
-      frame.onload = () => {
-        console.log("FRAME IMAGE LOADED!");
-        debugBox.textContent += "\n\nFRAME STATUS: LOADED";
-      };
+        const source = document.createElement("source");
+        source.src = videoUrl;
+        source.type = videoUrl.includes(".webm")
+          ? "video/webm"
+          : "video/mp4";
 
-      frame.onerror = () => {
-        console.error("FRAME IMAGE FAILED:", frame.src);
-        debugBox.textContent += "\n\nFRAME STATUS: FAILED\n" + frame.src;
-        frame.remove();
-      };
+        video.appendChild(source);
 
-      frame.src = framePath.startsWith("http")
-        ? framePath
-        : `https://shared.fastly.steamstatic.com/community_assets/images/${framePath}`;
+        video.onerror = () => {
+          video.remove();
+          showStaticFrame();
+        };
 
-      debugBox.textContent += "\n\nFRAME URL:\n" + frame.src;
+        wrapper.appendChild(video);
 
-      wrapper.appendChild(frame);
+        video.play().catch(error => {
+          console.warn("Frame autoplay unavailable:", error);
+        });
+
+      } else {
+        showStaticFrame();
+      }
+
+      function showStaticFrame() {
+        const frame = document.createElement("img");
+
+        frame.className = "steampulse-avatar-frame";
+        frame.alt = "";
+        frame.setAttribute("aria-hidden", "true");
+
+        const framePath =
+          avatarFrame.imageLarge ||
+          avatarFrame.imageSmall;
+
+        if (!framePath) return;
+
+        frame.src = framePath.startsWith("http")
+          ? framePath
+          : `https://shared.fastly.steamstatic.com/community_assets/images/${framePath}`;
+
+        frame.onerror = () => {
+          console.error("FRAME IMAGE FAILED:", frame.src);
+          frame.remove();
+        };
+
+        wrapper.appendChild(frame);
+      }
     }
 
-        console.log("SteamPulse profile items:", {
-      animatedAvatar,
-      avatarFrame,
-      diagnostics: data.diagnostics
-    });
-
-  } catch (error) {
-    console.warn("Steam profile items unavailable:", error);
-  }
-}
     
 // プロフィール
 async function loadProfile() {
