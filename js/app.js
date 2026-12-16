@@ -221,6 +221,17 @@ async function loadProfileItems() {
       wrapper.appendChild(frame);
     }
 
+        console.log("SteamPulse profile items:", {
+      animatedAvatar,
+      avatarFrame,
+      diagnostics: data.diagnostics
+    });
+
+  } catch (error) {
+    console.warn("Steam profile items unavailable:", error);
+  }
+}
+    
 // プロフィール
 async function loadProfile() {
   try {
