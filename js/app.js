@@ -228,9 +228,10 @@ async function loadProfileItems() {
         frame.alt = "";
         frame.setAttribute("aria-hidden", "true");
 
+        // imageSmallを優先する
         const framePath =
-          avatarFrame.imageLarge ||
           avatarFrame.imageSmall ||
+          avatarFrame.imageLarge ||
           "";
 
         if (!framePath) return;
