@@ -195,7 +195,7 @@ async function loadProfileItems() {
       frame.alt = "";
       frame.setAttribute("aria-hidden", "true");
 
-     const framePath =
+const framePath =
   avatarFrame.imageLarge ||
   avatarFrame.imageSmall;
 
