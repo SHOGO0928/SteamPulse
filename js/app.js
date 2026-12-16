@@ -111,11 +111,6 @@ async function loadProfileItems() {
 
     // デバッグ情報
 
-    const animatedAvatar = data.animatedAvatar || null;
-    const avatarFrame = data.avatarFrame || null;
-
-    avatar.classList.add("steampulse-avatar-image");
-
     // 古い動画を削除
     wrapper.querySelectorAll(
       ".steampulse-avatar-video"
