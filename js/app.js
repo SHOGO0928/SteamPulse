@@ -5,7 +5,10 @@ const $ = id => document.getElementById(id);
 
 let allGames = [];
 
+// =================================
 // API
+// =================================
+
 async function api(path) {
   const response = await fetch(`${API_URL}${path}`);
 
@@ -26,7 +29,10 @@ async function api(path) {
   return data;
 }
 
+// =================================
 // HTML安全化
+// =================================
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -37,7 +43,10 @@ function escapeHTML(value) {
   })[char]);
 }
 
+// =================================
 // プレイ時間
+// =================================
+
 function formatPlaytime(minutes) {
   const totalMinutes = Number(minutes) || 0;
 
@@ -50,10 +59,15 @@ function formatPlaytime(minutes) {
   return `${hours.toLocaleString("ja-JP")}時間`;
 }
 
+// =================================
 // ステータス
+// =================================
+
 function setStatus(status) {
   const statusElement = $("status");
   const dot = $("status-dot");
+
+  if (!statusElement || !dot) return;
 
   statusElement.textContent = status || "Unknown";
   dot.className = "status-dot";
@@ -69,7 +83,10 @@ function setStatus(status) {
   }
 }
 
- // Steamポイントショップ装備の表示
+// =================================
+// Steamポイントショップ装備
+// =================================
+
 async function loadProfileItems() {
   const avatar = $("avatar");
 
@@ -127,32 +144,34 @@ async function loadProfileItems() {
     avatar.classList.add("steampulse-avatar-image");
 
     // 古い動画を削除
-    const oldVideo = wrapper.querySelector(
+    wrapper.querySelectorAll(
       ".steampulse-avatar-video"
-    );
-
-    if (oldVideo) {
-      oldVideo.pause();
-      oldVideo.remove();
-    }
+    ).forEach(video => {
+      video.pause();
+      video.remove();
+    });
 
     // 古いフレームを削除
-    const oldFrame = wrapper.querySelector(
+    wrapper.querySelectorAll(
       ".steampulse-avatar-frame"
-    );
+    ).forEach(frame => {
+      if (frame.tagName === "VIDEO") {
+        frame.pause();
+      }
 
-    if (oldFrame) oldFrame.remove();
+      frame.remove();
+    });
 
+    // -----------------------------
     // アニメーションアバター
+    // -----------------------------
+
     if (animatedAvatar) {
       const videoUrl =
         animatedAvatar.movieMp4 ||
         animatedAvatar.movieWebm ||
-        "";
-
-      const animatedImage =
-        animatedAvatar.imageSmall ||
-        animatedAvatar.imageLarge ||
+        animatedAvatar.movieMp4Small ||
+        animatedAvatar.movieWebmSmall ||
         "";
 
       if (videoUrl) {
@@ -165,6 +184,7 @@ async function loadProfileItems() {
         video.playsInline = true;
 
         const source = document.createElement("source");
+
         source.src = videoUrl;
         source.type = videoUrl.includes(".webm")
           ? "video/webm"
@@ -173,67 +193,34 @@ async function loadProfileItems() {
         video.appendChild(source);
 
         video.addEventListener("error", () => {
+          console.error("Avatar video failed:", videoUrl);
           video.remove();
         }, { once: true });
 
         wrapper.appendChild(video);
 
         video.play().catch(error => {
-          console.warn("Avatar autoplay unavailable:", error);
+          console.warn(
+            "Avatar autoplay unavailable:",
+            error
+          );
         });
-
-      } else if (animatedImage) {
-        avatar.src = animatedImage;
       }
     }
 
-
-
-
+    // -----------------------------
     // アバターフレーム
-    if (
-      avatarFrame?.imageLarge ||
-      avatarFrame?.imageSmall ||
-      avatarFrame?.movieMp4 ||
-      avatarFrame?.movieWebm
-    ) {
+    // -----------------------------
+
+    if (avatarFrame) {
       const videoUrl =
         avatarFrame.movieMp4 ||
         avatarFrame.movieWebm ||
+        avatarFrame.movieMp4Small ||
+        avatarFrame.movieWebmSmall ||
         "";
 
-      if (videoUrl) {
-        const video = document.createElement("video");
-
-        video.className = "steampulse-avatar-frame";
-        video.autoplay = true;
-        video.loop = true;
-        video.muted = true;
-        video.playsInline = true;
-
-        const source = document.createElement("source");
-        source.src = videoUrl;
-        source.type = videoUrl.includes(".webm")
-          ? "video/webm"
-          : "video/mp4";
-
-        video.appendChild(source);
-
-        video.onerror = () => {
-          video.remove();
-          showStaticFrame();
-        };
-
-        wrapper.appendChild(video);
-
-        video.play().catch(error => {
-          console.warn("Frame autoplay unavailable:", error);
-        });
-
-      } else {
-        showStaticFrame();
-      }
-
+      // 静止画フレーム
       function showStaticFrame() {
         const frame = document.createElement("img");
 
@@ -243,7 +230,8 @@ async function loadProfileItems() {
 
         const framePath =
           avatarFrame.imageLarge ||
-          avatarFrame.imageSmall;
+          avatarFrame.imageSmall ||
+          "";
 
         if (!framePath) return;
 
@@ -258,15 +246,61 @@ async function loadProfileItems() {
 
         wrapper.appendChild(frame);
       }
+
+      // 動画フレーム
+      if (videoUrl) {
+        const video = document.createElement("video");
+
+        video.className = "steampulse-avatar-frame";
+        video.autoplay = true;
+        video.loop = true;
+        video.muted = true;
+        video.playsInline = true;
+
+        const source = document.createElement("source");
+
+        source.src = videoUrl;
+        source.type = videoUrl.includes(".webm")
+          ? "video/webm"
+          : "video/mp4";
+
+        video.appendChild(source);
+
+        video.addEventListener("error", () => {
+          console.error("Frame video failed:", videoUrl);
+
+          video.remove();
+          showStaticFrame();
+        }, { once: true });
+
+        wrapper.appendChild(video);
+
+        video.play().catch(error => {
+          console.warn(
+            "Frame autoplay unavailable:",
+            error
+          );
+        });
+      } else {
+        showStaticFrame();
+      }
     }
 
-    
+  } catch (error) {
+    console.error("Profile items error:", error);
+  }
+}
+
+// =================================
 // プロフィール
+// =================================
+
 async function loadProfile() {
   try {
     const profile = await api("/profile");
 
-    $("username").textContent = profile.name || "Unknown";
+    $("username").textContent =
+      profile.name || "Unknown";
 
     const avatar = $("avatar");
 
@@ -276,7 +310,8 @@ async function loadProfile() {
       avatar.style.visibility = "hidden";
     };
 
-    $("profile-link").href = profile.profileUrl || "#";
+    $("profile-link").href =
+      profile.profileUrl || "#";
 
     setStatus(profile.status);
 
@@ -285,18 +320,23 @@ async function loadProfile() {
 
   } catch (error) {
     $("username").textContent = "プロフィール取得失敗";
+
     setStatus("Offline");
 
     console.error("Profile error:", error);
   }
 }
 
+// =================================
 // Steamレベル
+// =================================
+
 async function loadLevel() {
   try {
     const data = await api("/level");
 
-    $("steam-level").textContent = data.level ?? "--";
+    $("steam-level").textContent =
+      data.level ?? "--";
 
   } catch (error) {
     $("steam-level").textContent = "--";
@@ -305,14 +345,20 @@ async function loadLevel() {
   }
 }
 
+// =================================
 // ゲーム画像のフォールバック
+// =================================
+
 function setupGameImages() {
-  document.querySelectorAll(".game-image[data-image]").forEach(img => {
+  document.querySelectorAll(
+    ".game-image[data-image]"
+  ).forEach(img => {
     img.addEventListener("error", () => {
       const stage = Number(img.dataset.stage || 0);
 
       const nextStage = stage + 1;
-      const nextImage = img.dataset[`fallback${nextStage}`];
+      const nextImage =
+        img.dataset[`fallback${nextStage}`];
 
       if (nextImage) {
         img.dataset.stage = String(nextStage);
@@ -333,13 +379,19 @@ function setupGameImages() {
   });
 }
 
+// =================================
 // ゲーム一覧表示
+// =================================
+
 function renderGames(games) {
   const list = $("game-list");
+
+  if (!list) return;
 
   if (!games.length) {
     list.innerHTML =
       '<p class="empty-message">ゲームが見つかりません。</p>';
+
     return;
   }
 
@@ -409,7 +461,10 @@ function renderGames(games) {
   setupGameImages();
 }
 
+// =================================
 // ゲーム一覧取得
+// =================================
+
 async function loadGames() {
   try {
     const data = await api("/games");
@@ -417,7 +472,8 @@ async function loadGames() {
     allGames = data.games || [];
 
     $("total-games").textContent =
-      (data.totalGames ?? allGames.length).toLocaleString("ja-JP");
+      (data.totalGames ?? allGames.length)
+        .toLocaleString("ja-JP");
 
     $("total-hours").textContent =
       formatPlaytime(data.totalPlaytimeMinutes);
@@ -437,9 +493,14 @@ async function loadGames() {
   }
 }
 
+// =================================
 // 実績アイコンのフォールバック
+// =================================
+
 function setupAchievementImages() {
-  document.querySelectorAll(".achievement-image").forEach(img => {
+  document.querySelectorAll(
+    ".achievement-image"
+  ).forEach(img => {
     img.addEventListener("error", () => {
       const placeholder = document.createElement("div");
 
@@ -453,7 +514,10 @@ function setupAchievementImages() {
   });
 }
 
+// =================================
 // 実績取得
+// =================================
+
 async function loadAchievements(appid, gameName) {
   const panel = $("achievement-panel");
 
@@ -468,11 +532,13 @@ async function loadAchievements(appid, gameName) {
     const achievements = data.achievements || [];
 
     $("total-achievements").textContent =
-      Number(data.totalUnlocked || 0).toLocaleString("ja-JP");
+      Number(data.totalUnlocked || 0)
+        .toLocaleString("ja-JP");
 
     if (!achievements.length) {
       panel.innerHTML =
         '<p class="empty-message">このゲームの実績情報はありません。</p>';
+
       return;
     }
 
@@ -540,30 +606,49 @@ async function loadAchievements(appid, gameName) {
   }
 }
 
+// =================================
 // ゲーム検索
-$("game-search").addEventListener("input", event => {
-  const keyword = event.target.value.trim().toLowerCase();
+// =================================
 
-  const filtered = allGames.filter(game =>
-    (game.name || "").toLowerCase().includes(keyword)
-  );
+const gameSearch = $("game-search");
 
-  renderGames(filtered);
-});
+if (gameSearch) {
+  gameSearch.addEventListener("input", event => {
+    const keyword =
+      event.target.value.trim().toLowerCase();
 
+    const filtered = allGames.filter(game =>
+      (game.name || "").toLowerCase().includes(keyword)
+    );
+
+    renderGames(filtered);
+  });
+}
+
+// =================================
 // 実績ボタン
-$("game-list").addEventListener("click", event => {
-  const button = event.target.closest(".achievement-button");
+// =================================
 
-  if (!button) return;
+const gameList = $("game-list");
 
-  const appid = button.dataset.appid;
-  const name = button.dataset.name;
+if (gameList) {
+  gameList.addEventListener("click", event => {
+    const button =
+      event.target.closest(".achievement-button");
 
-  loadAchievements(appid, name);
-});
+    if (!button) return;
 
+    const appid = button.dataset.appid;
+    const name = button.dataset.name;
+
+    loadAchievements(appid, name);
+  });
+}
+
+// =================================
 // 初期化
+// =================================
+
 async function initialize() {
   await Promise.all([
     loadProfile(),
