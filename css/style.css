@@ -674,8 +674,3 @@ footer {
 #profile-items-debug {
   display: none !important;
 }
-@media (max-width: 560px) {
-  .steampulse-avatar-wrap {
-    margin-top: 57px !important;
-  }
-}
