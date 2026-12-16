@@ -233,18 +233,36 @@ async function loadGames() {
 }
 
 // 実績アイコンのフォールバック
+
 function setupAchievementImages() {
   document.querySelectorAll(".achievement-image").forEach(img => {
     img.addEventListener("error", () => {
+      const failedUrl = img.src;
+
       const placeholder = document.createElement("div");
-
       placeholder.className = "achievement-icon-placeholder";
-      placeholder.textContent = "🏆";
 
+      const trophy = document.createElement("span");
+      trophy.textContent = "🏆";
+
+      const link = document.createElement("a");
+      link.href = failedUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "画像URLを確認";
+
+      link.style.display = "block";
+      link.style.fontSize = "11px";
+      link.style.marginTop = "5px";
+
+      placeholder.append(trophy, link);
       img.replaceWith(placeholder);
+
+      console.error("Achievement image failed:", failedUrl);
     }, { once: true });
   });
 }
+
 
 // 実績取得
 async function loadAchievements(appid, gameName) {
