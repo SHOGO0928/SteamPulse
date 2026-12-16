@@ -300,7 +300,9 @@ async function loadAchievements(appid, gameName) {
 
         ${achievements.map(item => {
           const icon = item.icon || item.icongray || "";
-
+         
+          console.log("実績アイコンURL:", item.icon);
+          
           return `
             <div class="achievement-item ${item.achieved ? "" : "locked"}">
 
