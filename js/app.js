@@ -201,7 +201,18 @@ async function loadProfileItems() {
 
 frame.src = framePath.startsWith("http")
   ? framePath
-  : `https://community.fastly.steamstatic.com/${framePath}`;
+  : `https://shared.fastly.steamstatic.com/community_assets/images/${framePath}`;
+
+console.log("FRAME IMAGE URL:", frame.src);
+
+frame.onload = () => {
+  console.log("FRAME IMAGE LOADED!");
+};
+
+frame.onerror = () => {
+  console.error("FRAME IMAGE FAILED:", frame.src);
+  frame.remove();
+};
 
       frame.onerror = () => frame.remove();
 
