@@ -77,6 +77,7 @@ async function loadProfile() {
 
     const avatar = $("avatar");
     avatar.src = profile.avatar || "";
+
     avatar.onerror = () => {
       avatar.style.visibility = "hidden";
     };
@@ -113,30 +114,26 @@ function setupGameImages() {
     img.addEventListener("error", () => {
       const stage = Number(img.dataset.stage || 0);
 
-      const icon = img.dataset.icon;
-      const logo = img.dataset.logo;
+      const nextStage = stage + 1;
+      const nextImage = img.dataset[`fallback${nextStage}`];
 
-      if (stage === 0 && icon) {
-        img.dataset.stage = "1";
-        img.src = icon;
-        return;
-      }
-
-      if (stage <= 1 && logo) {
-        img.dataset.stage = "2";
-        img.src = logo;
+      if (nextImage) {
+        img.dataset.stage = String(nextStage);
+        img.src = nextImage;
         return;
       }
 
       const placeholder = document.createElement("div");
 
-      placeholder.className = "game-image game-image-placeholder";
+      placeholder.className =
+        "game-image game-image-placeholder";
+
       placeholder.textContent = "NO IMAGE";
       placeholder.setAttribute("aria-label", "画像なし");
 
       img.replaceWith(placeholder);
 
-    }, { once: true });
+    });
   });
 }
 
@@ -153,7 +150,9 @@ function renderGames(games) {
   list.innerHTML = games.map(game => {
     const appid = Number(game.appid);
 
-    const header =
+    const storeHeader = game.header_image || "";
+
+    const legacyHeader =
       `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`;
 
     const icon = game.img_icon_url
@@ -164,6 +163,16 @@ function renderGames(games) {
       ? `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${encodeURIComponent(game.img_logo_url)}.jpg`
       : "";
 
+    // 画像取得順
+    const images = [
+      storeHeader,
+      legacyHeader,
+      icon,
+      logo
+    ].filter((value, index, array) =>
+      value && array.indexOf(value) === index
+    );
+
     return `
       <article class="game-card">
 
@@ -171,9 +180,10 @@ function renderGames(games) {
           class="game-image"
           data-image="true"
           data-stage="0"
-          data-icon="${escapeHTML(icon)}"
-          data-logo="${escapeHTML(logo)}"
-          src="${header}"
+          data-fallback1="${escapeHTML(images[1] || "")}"
+          data-fallback2="${escapeHTML(images[2] || "")}"
+          data-fallback3="${escapeHTML(images[3] || "")}"
+          src="${escapeHTML(images[0] || "")}"
           alt="${escapeHTML(game.name || "Game")}"
           loading="lazy"
         >
@@ -233,36 +243,20 @@ async function loadGames() {
 }
 
 // 実績アイコンのフォールバック
-
 function setupAchievementImages() {
   document.querySelectorAll(".achievement-image").forEach(img => {
     img.addEventListener("error", () => {
-      const failedUrl = img.src;
-
       const placeholder = document.createElement("div");
-      placeholder.className = "achievement-icon-placeholder";
 
-      const trophy = document.createElement("span");
-      trophy.textContent = "🏆";
+      placeholder.className =
+        "achievement-icon-placeholder";
 
-      const link = document.createElement("a");
-      link.href = failedUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "画像URLを確認";
+      placeholder.textContent = "🏆";
 
-      link.style.display = "block";
-      link.style.fontSize = "11px";
-      link.style.marginTop = "5px";
-
-      placeholder.append(trophy, link);
       img.replaceWith(placeholder);
-
-      console.error("Achievement image failed:", failedUrl);
     }, { once: true });
   });
 }
-
 
 // 実績取得
 async function loadAchievements(appid, gameName) {
@@ -287,7 +281,9 @@ async function loadAchievements(appid, gameName) {
       return;
     }
 
-    const unlocked = achievements.filter(item => item.achieved);
+    const unlocked = achievements.filter(
+      item => item.achieved
+    );
 
     panel.innerHTML = `
       <h3>${escapeHTML(gameName)}</h3>
@@ -300,9 +296,7 @@ async function loadAchievements(appid, gameName) {
 
         ${achievements.map(item => {
           const icon = item.icon || item.icongray || "";
-         
-          console.log("実績アイコンURL:", item.icon);
-          
+
           return `
             <div class="achievement-item ${item.achieved ? "" : "locked"}">
 
