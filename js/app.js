@@ -187,6 +187,8 @@ async function loadProfileItems() {
       }
     }
 
+
+
     // アバターフレーム
     if (avatarFrame?.imageLarge || avatarFrame?.imageSmall) {
       const frame = document.createElement("img");
@@ -195,40 +197,29 @@ async function loadProfileItems() {
       frame.alt = "";
       frame.setAttribute("aria-hidden", "true");
 
-const framePath =
-  avatarFrame.imageLarge ||
-  avatarFrame.imageSmall;
+      const framePath =
+        avatarFrame.imageLarge ||
+        avatarFrame.imageSmall;
 
-frame.src = framePath.startsWith("http")
-  ? framePath
-  : `https://shared.fastly.steamstatic.com/community_assets/images/${framePath}`;
+      frame.onload = () => {
+        console.log("FRAME IMAGE LOADED!");
+        debugBox.textContent += "\n\nFRAME STATUS: LOADED";
+      };
 
-console.log("FRAME IMAGE URL:", frame.src);
+      frame.onerror = () => {
+        console.error("FRAME IMAGE FAILED:", frame.src);
+        debugBox.textContent += "\n\nFRAME STATUS: FAILED\n" + frame.src;
+        frame.remove();
+      };
 
-frame.onload = () => {
-  console.log("FRAME IMAGE LOADED!");
-};
+      frame.src = framePath.startsWith("http")
+        ? framePath
+        : `https://shared.fastly.steamstatic.com/community_assets/images/${framePath}`;
 
-frame.onerror = () => {
-  console.error("FRAME IMAGE FAILED:", frame.src);
-  frame.remove();
-};
-
-      frame.onerror = () => frame.remove();
+      debugBox.textContent += "\n\nFRAME URL:\n" + frame.src;
 
       wrapper.appendChild(frame);
     }
-
-    console.log("SteamPulse profile items:", {
-      animatedAvatar,
-      avatarFrame,
-      diagnostics: data.diagnostics
-    });
-
-  } catch (error) {
-    console.warn("Steam profile items unavailable:", error);
-  }
-}
 
 // プロフィール
 async function loadProfile() {
