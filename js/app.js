@@ -195,9 +195,13 @@ async function loadProfileItems() {
       frame.alt = "";
       frame.setAttribute("aria-hidden", "true");
 
-      frame.src =
-        avatarFrame.imageLarge ||
-        avatarFrame.imageSmall;
+     const framePath =
+  avatarFrame.imageLarge ||
+  avatarFrame.imageSmall;
+
+frame.src = framePath.startsWith("http")
+  ? framePath
+  : `https://community.fastly.steamstatic.com/${framePath}`;
 
       frame.onerror = () => frame.remove();
 
