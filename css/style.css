@@ -670,3 +670,7 @@ footer {
     animation: none;
   }
 }
+/* デバッグJSONを非表示 */
+#profile-items-debug {
+  display: none !important;
+}
