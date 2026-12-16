@@ -38,15 +38,18 @@ function escapeHTML(value) {
 }
 
 // プレイ時間
-function formatPlaytime(minutes) {
-  const hours = Math.floor((minutes || 0) / 60);
-  const remainingMinutes = (minutes || 0) % 60;
 
-  if (hours === 0) {
-    return `${remainingMinutes}分`;
+function formatPlaytime(minutes) {
+  const totalMinutes = Number(minutes) || 0;
+
+  if (totalMinutes < 60) {
+    return `${totalMinutes}分`;
   }
 
-  return `${hours.toLocaleString("ja-JP")}時間`;
+  const hours = totalMinutes / 60;
+  const formatted = Number(hours.toFixed(1));
+
+  return `${formatted.toLocaleString("ja-JP")}時間`;
 }
 
 // ステータス
