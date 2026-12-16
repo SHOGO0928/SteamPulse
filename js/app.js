@@ -69,42 +69,17 @@ function setStatus(status) {
   }
 }
 
-// Steamポイントショップ装備の表示
+ // Steamポイントショップ装備の表示
 async function loadProfileItems() {
   const avatar = $("avatar");
 
   if (!avatar) return;
 
   try {
-const data = await api("/profile-items");
+    const data = await api("/profile-items");
 
-console.log("PROFILE ITEMS:", data);
+    console.log("PROFILE ITEMS:", data);
 
-let debugBox = document.getElementById("profile-items-debug");
-
-if (!debugBox) {
-  debugBox = document.createElement("pre");
-  debugBox.id = "profile-items-debug";
-  debugBox.style.cssText = `
-    margin: 15px;
-    padding: 15px;
-    background: #101820;
-    color: #71c98b;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 11px;
-    border: 1px solid #66c0f4;
-    border-radius: 8px;
-  `;
-  wrapper.parentNode.insertBefore(debugBox, wrapper.nextSibling);
-}
-
-debugBox.textContent = JSON.stringify(data, null, 2);
-
-    const animatedAvatar = data.animatedAvatar || null;
-    const avatarFrame = data.avatarFrame || null;
-
-    // アバターを囲むラッパー
     let wrapper = document.querySelector(
       ".steampulse-avatar-wrap"
     );
@@ -117,9 +92,41 @@ debugBox.textContent = JSON.stringify(data, null, 2);
       wrapper.appendChild(avatar);
     }
 
+    // デバッグ情報
+    let debugBox = document.getElementById(
+      "profile-items-debug"
+    );
+
+    if (!debugBox) {
+      debugBox = document.createElement("pre");
+      debugBox.id = "profile-items-debug";
+
+      debugBox.style.cssText = `
+        margin: 15px;
+        padding: 15px;
+        background: #101820;
+        color: #71c98b;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 11px;
+        border: 1px solid #66c0f4;
+        border-radius: 8px;
+      `;
+
+      wrapper.parentNode.insertBefore(
+        debugBox,
+        wrapper.nextSibling
+      );
+    }
+
+    debugBox.textContent = JSON.stringify(data, null, 2);
+
+    const animatedAvatar = data.animatedAvatar || null;
+    const avatarFrame = data.avatarFrame || null;
+
     avatar.classList.add("steampulse-avatar-image");
 
-    // 前回の動画があれば削除
+    // 古い動画を削除
     const oldVideo = wrapper.querySelector(
       ".steampulse-avatar-video"
     );
@@ -129,14 +136,12 @@ debugBox.textContent = JSON.stringify(data, null, 2);
       oldVideo.remove();
     }
 
-    // 前回のフレームがあれば削除
+    // 古いフレームを削除
     const oldFrame = wrapper.querySelector(
       ".steampulse-avatar-frame"
     );
 
-    if (oldFrame) {
-      oldFrame.remove();
-    }
+    if (oldFrame) oldFrame.remove();
 
     // アニメーションアバター
     if (animatedAvatar) {
@@ -158,16 +163,12 @@ debugBox.textContent = JSON.stringify(data, null, 2);
         video.loop = true;
         video.muted = true;
         video.playsInline = true;
-        video.setAttribute("aria-label", "Animated Steam avatar");
 
         const source = document.createElement("source");
         source.src = videoUrl;
-
-        if (videoUrl.includes(".webm")) {
-          source.type = "video/webm";
-        } else {
-          source.type = "video/mp4";
-        }
+        source.type = videoUrl.includes(".webm")
+          ? "video/webm"
+          : "video/mp4";
 
         video.appendChild(source);
 
@@ -182,10 +183,6 @@ debugBox.textContent = JSON.stringify(data, null, 2);
         });
 
       } else if (animatedImage) {
-        avatar.onerror = () => {
-          avatar.onerror = null;
-        };
-
         avatar.src = animatedImage;
       }
     }
@@ -202,9 +199,7 @@ debugBox.textContent = JSON.stringify(data, null, 2);
         avatarFrame.imageLarge ||
         avatarFrame.imageSmall;
 
-      frame.onerror = () => {
-        frame.remove();
-      };
+      frame.onerror = () => frame.remove();
 
       wrapper.appendChild(frame);
     }
@@ -216,10 +211,7 @@ debugBox.textContent = JSON.stringify(data, null, 2);
     });
 
   } catch (error) {
-    console.warn(
-      "Steam profile items unavailable:",
-      error
-    );
+    console.warn("Steam profile items unavailable:", error);
   }
 }
 
