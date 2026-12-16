@@ -97,6 +97,10 @@ async function loadProfileItems() {
 
     console.log("PROFILE ITEMS:", data);
 
+    // 装備情報を取得
+    const animatedAvatar = data.animatedAvatar || null;
+    const avatarFrame = data.avatarFrame || null;
+
     let wrapper = document.querySelector(
       ".steampulse-avatar-wrap"
     );
@@ -109,7 +113,7 @@ async function loadProfileItems() {
       wrapper.appendChild(avatar);
     }
 
-    // デバッグ情報
+    avatar.classList.add("steampulse-avatar-image");
 
     // 古い動画を削除
     wrapper.querySelectorAll(
@@ -196,7 +200,7 @@ async function loadProfileItems() {
         frame.alt = "";
         frame.setAttribute("aria-hidden", "true");
 
-        // imageSmallを優先する
+        // imageSmallを優先
         const framePath =
           avatarFrame.imageSmall ||
           avatarFrame.imageLarge ||
@@ -284,7 +288,6 @@ async function loadProfile() {
 
     setStatus(profile.status);
 
-    // ポイントショップの装備を取得
     await loadProfileItems();
 
   } catch (error) {
