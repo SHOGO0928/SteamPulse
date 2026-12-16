@@ -101,20 +101,13 @@ async function loadProfileItems() {
     const animatedAvatar = data.animatedAvatar || null;
     const avatarFrame = data.avatarFrame || null;
 
-    let wrapper = document.querySelector(
-      ".steampulse-avatar-wrap"
-    );
+const wrapper = avatar.closest(".steampulse-avatar-wrap");
 
-    if (!wrapper) {
-      wrapper = document.createElement("div");
-      wrapper.className = "steampulse-avatar-wrap";
+if (!wrapper) {
+  throw new Error("Avatar wrapper not found");
+}
 
-      avatar.parentNode.insertBefore(wrapper, avatar);
-      wrapper.appendChild(avatar);
-    }
-
-    avatar.classList.add("steampulse-avatar-image");
-
+avatar.classList.add("steampulse-avatar-image");
     // 古い動画を削除
     wrapper.querySelectorAll(
       ".steampulse-avatar-video"
