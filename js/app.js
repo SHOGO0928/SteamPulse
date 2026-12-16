@@ -38,7 +38,6 @@ function escapeHTML(value) {
 }
 
 // プレイ時間
-
 function formatPlaytime(minutes) {
   const totalMinutes = Number(minutes) || 0;
 
@@ -46,10 +45,9 @@ function formatPlaytime(minutes) {
     return `${totalMinutes}分`;
   }
 
-  const hours = totalMinutes / 60;
-  const formatted = Number(hours.toFixed(1));
+  const hours = Number((totalMinutes / 60).toFixed(1));
 
-  return `${formatted.toLocaleString("ja-JP")}時間`;
+  return `${hours.toLocaleString("ja-JP")}時間`;
 }
 
 // ステータス
@@ -71,6 +69,137 @@ function setStatus(status) {
   }
 }
 
+// Steamポイントショップ装備の表示
+async function loadProfileItems() {
+  const avatar = $("avatar");
+
+  if (!avatar) return;
+
+  try {
+    const data = await api("/profile-items");
+
+    const animatedAvatar = data.animatedAvatar || null;
+    const avatarFrame = data.avatarFrame || null;
+
+    // アバターを囲むラッパー
+    let wrapper = document.querySelector(
+      ".steampulse-avatar-wrap"
+    );
+
+    if (!wrapper) {
+      wrapper = document.createElement("div");
+      wrapper.className = "steampulse-avatar-wrap";
+
+      avatar.parentNode.insertBefore(wrapper, avatar);
+      wrapper.appendChild(avatar);
+    }
+
+    avatar.classList.add("steampulse-avatar-image");
+
+    // 前回の動画があれば削除
+    const oldVideo = wrapper.querySelector(
+      ".steampulse-avatar-video"
+    );
+
+    if (oldVideo) {
+      oldVideo.pause();
+      oldVideo.remove();
+    }
+
+    // 前回のフレームがあれば削除
+    const oldFrame = wrapper.querySelector(
+      ".steampulse-avatar-frame"
+    );
+
+    if (oldFrame) {
+      oldFrame.remove();
+    }
+
+    // アニメーションアバター
+    if (animatedAvatar) {
+      const videoUrl =
+        animatedAvatar.movieMp4 ||
+        animatedAvatar.movieWebm ||
+        "";
+
+      const animatedImage =
+        animatedAvatar.imageSmall ||
+        animatedAvatar.imageLarge ||
+        "";
+
+      if (videoUrl) {
+        const video = document.createElement("video");
+
+        video.className = "steampulse-avatar-video";
+        video.autoplay = true;
+        video.loop = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.setAttribute("aria-label", "Animated Steam avatar");
+
+        const source = document.createElement("source");
+        source.src = videoUrl;
+
+        if (videoUrl.includes(".webm")) {
+          source.type = "video/webm";
+        } else {
+          source.type = "video/mp4";
+        }
+
+        video.appendChild(source);
+
+        video.addEventListener("error", () => {
+          video.remove();
+        }, { once: true });
+
+        wrapper.appendChild(video);
+
+        video.play().catch(error => {
+          console.warn("Avatar autoplay unavailable:", error);
+        });
+
+      } else if (animatedImage) {
+        avatar.onerror = () => {
+          avatar.onerror = null;
+        };
+
+        avatar.src = animatedImage;
+      }
+    }
+
+    // アバターフレーム
+    if (avatarFrame?.imageLarge || avatarFrame?.imageSmall) {
+      const frame = document.createElement("img");
+
+      frame.className = "steampulse-avatar-frame";
+      frame.alt = "";
+      frame.setAttribute("aria-hidden", "true");
+
+      frame.src =
+        avatarFrame.imageLarge ||
+        avatarFrame.imageSmall;
+
+      frame.onerror = () => {
+        frame.remove();
+      };
+
+      wrapper.appendChild(frame);
+    }
+
+    console.log("SteamPulse profile items:", {
+      animatedAvatar,
+      avatarFrame,
+      diagnostics: data.diagnostics
+    });
+
+  } catch (error) {
+    console.warn(
+      "Steam profile items unavailable:",
+      error
+    );
+  }
+}
+
 // プロフィール
 async function loadProfile() {
   try {
@@ -79,6 +208,7 @@ async function loadProfile() {
     $("username").textContent = profile.name || "Unknown";
 
     const avatar = $("avatar");
+
     avatar.src = profile.avatar || "";
 
     avatar.onerror = () => {
@@ -88,6 +218,9 @@ async function loadProfile() {
     $("profile-link").href = profile.profileUrl || "#";
 
     setStatus(profile.status);
+
+    // ポイントショップの装備を取得
+    await loadProfileItems();
 
   } catch (error) {
     $("username").textContent = "プロフィール取得失敗";
@@ -135,7 +268,6 @@ function setupGameImages() {
       placeholder.setAttribute("aria-label", "画像なし");
 
       img.replaceWith(placeholder);
-
     });
   });
 }
@@ -155,12 +287,6 @@ function renderGames(games) {
 
     const storeHeader = game.header_image || "";
 
-    console.log("画像取得情報:", game.name, {
-  header: game.header_image,
-  icon: game.img_icon_url,
-  logo: game.img_logo_url
-});
-
     const legacyHeader =
       `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`;
 
@@ -172,7 +298,6 @@ function renderGames(games) {
       ? `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${encodeURIComponent(game.img_logo_url)}.jpg`
       : "";
 
-    // 画像取得順
     const images = [
       storeHeader,
       legacyHeader,
