@@ -152,6 +152,12 @@ function renderGames(games) {
 
     const storeHeader = game.header_image || "";
 
+    console.log("画像取得情報:", game.name, {
+  header: game.header_image,
+  icon: game.img_icon_url,
+  logo: game.img_logo_url
+});
+
     const legacyHeader =
       `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`;
 
