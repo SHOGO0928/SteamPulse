@@ -597,27 +597,33 @@ footer {
   }
 
   
+
 /* =================================
-   SteamPulse Steam Profile Items
+   SteamPulse Profile Items
+   Global Avatar Frame Fix
 ================================= */
 
 .steampulse-avatar-wrap {
   position: relative;
-  display: inline-block;
-  vertical-align: middle;
+  display: block;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  margin-top: -48px;
   line-height: 0;
   isolation: isolate;
   overflow: visible;
 }
 
-.steampulse-avatar-image {
+.avatar.steampulse-avatar-image {
   position: relative;
   z-index: 1;
   display: block;
+  width: 100%;
+  height: 100%;
+  margin-top: 0;
   object-fit: cover;
 }
-
-/* Animated avatar video */
 
 .steampulse-avatar-video {
   position: absolute;
@@ -630,8 +636,6 @@ footer {
   pointer-events: none;
 }
 
-/* Steam avatar frame */
-
 .steampulse-avatar-frame {
   position: absolute;
   z-index: 3;
@@ -640,11 +644,6 @@ footer {
   height: 126%;
   object-fit: contain;
   pointer-events: none;
-}
-
-/* Smooth frame appearance */
-
-.steampulse-avatar-frame {
   animation: steamFrameAppear 0.45s ease-out both;
 }
 
@@ -660,11 +659,16 @@ footer {
   }
 }
 
-/* Respect reduced motion settings */
+@media (max-width: 560px) {
+  .steampulse-avatar-wrap {
+    width: 86px;
+    height: 86px;
+    flex-basis: 86px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .steampulse-avatar-frame {
     animation: none;
   }
 }
-  
