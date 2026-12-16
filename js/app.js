@@ -77,6 +77,7 @@ async function loadProfileItems() {
 
   try {
     const data = await api("/profile-items");
+    console.log("PROFILE ITEMS:", data);
 
     const animatedAvatar = data.animatedAvatar || null;
     const avatarFrame = data.avatarFrame || null;
