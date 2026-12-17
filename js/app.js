@@ -4,18 +4,52 @@ const API_URL = "https://steampulse-api.s-sawano-2025.workers.dev";
 const $ = id => document.getElementById(id);
 
 let allGames = [];
-let currentLastLogoff = 0;
+let currentProfile = null;
 let offlineTimer = null;
+let autoRefreshTimer = null;
+let isRefreshing = false;
+let lastPlayingGame = "";
 
 const FAVORITES_KEY = "steampulse_favorites_v1";
 const ACTIVITY_KEY = "steampulse_activity_v1";
+const SETTINGS_KEY = "steampulse_settings_v2";
+
+// ========================================
+// 設定
+// ========================================
+
+const defaultSettings = {
+  theme: "blue",
+  autoRefresh: true,
+  animations: true,
+  refreshInterval: 60
+};
+
+function getSettings() {
+  try {
+    return {
+      ...defaultSettings,
+      ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")
+    };
+  } catch {
+    return { ...defaultSettings };
+  }
+}
+
+let settings = getSettings();
+
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
 
 // ========================================
 // API
 // ========================================
 
 async function api(path) {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await fetch(`${API_URL}${path}`, {
+    cache: "no-store"
+  });
 
   let data;
 
@@ -49,6 +83,81 @@ function escapeHTML(value) {
 }
 
 // ========================================
+// 通知
+// ========================================
+
+function showToast(message, type = "info") {
+  const container = $("toast-container");
+
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    toast.classList.add("show");
+  });
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// ========================================
+// 数字アニメーション
+// ========================================
+
+function animateNumber(element, target, duration = 700) {
+  if (!element) return;
+
+  const finalValue = Number(target);
+
+  if (!Number.isFinite(finalValue)) {
+    element.textContent = target;
+    return;
+  }
+
+  if (!settings.animations) {
+    element.textContent = finalValue.toLocaleString("ja-JP");
+    return;
+  }
+
+  const startValue = Number(
+    element.dataset.numericValue || 0
+  );
+
+  const startTime = performance.now();
+
+  function update(now) {
+    const progress = Math.min(
+      (now - startTime) / duration,
+      1
+    );
+
+    const eased = 1 - Math.pow(1 - progress, 3);
+
+    const current = Math.round(
+      startValue + (finalValue - startValue) * eased
+    );
+
+    element.textContent = current.toLocaleString("ja-JP");
+
+    if (progress < 1) {
+      requestAnimationFrame(update);
+    } else {
+      element.dataset.numericValue = String(finalValue);
+    }
+  }
+
+  requestAnimationFrame(update);
+}
+
+// ========================================
 // プレイ時間
 // ========================================
 
@@ -61,6 +170,129 @@ function formatPlaytime(minutes) {
 
   return `${(value / 60).toFixed(1)}時間`;
 }
+
+// ========================================
+// ページ切り替え
+// ========================================
+
+const pageNames = {
+  home: "ダッシュボード",
+  library: "ゲームライブラリ",
+  achievements: "実績",
+  statistics: "統計",
+  settings: "設定"
+};
+
+function showPage(pageName) {
+  const page = document.querySelector(
+    `[data-page="${pageName}"]`
+  );
+
+  if (!page) return;
+
+  document.querySelectorAll(".page").forEach(element => {
+    element.classList.toggle(
+      "active",
+      element.dataset.page === pageName
+    );
+  });
+
+  document.querySelectorAll("[data-page-link]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.pageLink === pageName
+    );
+  });
+
+  const title = $("page-title");
+
+  if (title) {
+    title.textContent = pageNames[pageName] || "SteamPulse";
+  }
+
+  document.body.classList.remove("sidebar-open");
+
+  $("sidebar")?.classList.remove("open");
+
+  if (pageName === "statistics") {
+    renderActivityCalendar();
+    renderTopRanking(allGames);
+  }
+
+  if (pageName === "library") {
+    renderFavoriteGames();
+  }
+}
+
+document.querySelectorAll("[data-page-link]").forEach(button => {
+  button.addEventListener("click", () => {
+    showPage(button.dataset.pageLink);
+  });
+});
+
+// ========================================
+// モバイルメニュー
+// ========================================
+
+$("menu-toggle")?.addEventListener("click", () => {
+  $("sidebar")?.classList.toggle("open");
+});
+
+// ========================================
+// テーマ
+// ========================================
+
+function applyTheme(theme) {
+  const allowedThemes = ["blue", "purple", "cyan"];
+
+  if (!allowedThemes.includes(theme)) {
+    theme = "blue";
+  }
+
+  settings.theme = theme;
+
+  document.body.dataset.theme = theme;
+
+  document.querySelectorAll("[data-theme]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.theme === theme
+    );
+  });
+
+  saveSettings();
+}
+
+document.querySelectorAll("[data-theme]").forEach(button => {
+  button.addEventListener("click", () => {
+    applyTheme(button.dataset.theme);
+    showToast("テーマを変更しました", "success");
+  });
+});
+
+// ========================================
+// アニメーション設定
+// ========================================
+
+function applyAnimationSetting() {
+  document.body.classList.toggle(
+    "no-animations",
+    !settings.animations
+  );
+
+  const toggle = $("animation-toggle");
+
+  if (toggle) {
+    toggle.checked = settings.animations;
+  }
+}
+
+$("animation-toggle")?.addEventListener("change", event => {
+  settings.animations = event.target.checked;
+
+  applyAnimationSetting();
+  saveSettings();
+});
 
 // ========================================
 // ステータス
@@ -110,13 +342,15 @@ function renderActivityStatus(profile) {
   const dot = $("activity-status-dot");
   const description = $("offline-duration");
 
-  if (!statusElement || !dot || !description) return;
+  if (statusElement) {
+    statusElement.textContent = offline ? "オフライン" : "オンライン";
+  }
 
-  statusElement.textContent = offline ? "オフライン" : "オンライン";
+  if (dot) {
+    dot.className = `status-dot ${offline ? "offline" : "online"}`;
+  }
 
-  dot.className = `status-dot ${offline ? "offline" : "online"}`;
-
-  currentLastLogoff = Number(profile.lastlogoff) || 0;
+  if (!description) return;
 
   if (offlineTimer) {
     clearInterval(offlineTimer);
@@ -125,11 +359,11 @@ function renderActivityStatus(profile) {
 
   if (offline) {
     description.textContent =
-      formatOfflineDuration(currentLastLogoff);
+      formatOfflineDuration(profile.lastlogoff);
 
     offlineTimer = setInterval(() => {
       description.textContent =
-        formatOfflineDuration(currentLastLogoff);
+        formatOfflineDuration(profile.lastlogoff);
     }, 60000);
   } else {
     description.textContent = "Steamに接続しています";
@@ -145,7 +379,19 @@ function renderCurrentlyPlaying(profile) {
 
   if (!content) return;
 
-  if (!profile.gameName) {
+  const gameName = profile.gameName || "";
+
+  if (gameName && gameName !== lastPlayingGame) {
+    if (lastPlayingGame) {
+      showToast(`ゲームを開始しました：${gameName}`, "success");
+    }
+
+    lastPlayingGame = gameName;
+  }
+
+  if (!gameName) {
+    lastPlayingGame = "";
+
     content.innerHTML = `
       <div class="playing-placeholder">🎮</div>
       <div class="playing-info">
@@ -153,6 +399,7 @@ function renderCurrentlyPlaying(profile) {
         <p>ゲームを起動するとここに表示されます</p>
       </div>
     `;
+
     return;
   }
 
@@ -163,28 +410,24 @@ function renderCurrentlyPlaying(profile) {
   content.innerHTML = `
     ${image}
     <div class="playing-info">
-      <strong>${escapeHTML(profile.gameName)}</strong>
+      <strong>${escapeHTML(gameName)}</strong>
       <p>現在プレイ中</p>
     </div>
   `;
 
-  const img = content.querySelector("img");
-
-  if (img) {
-    img.addEventListener("error", () => {
-      const placeholder = document.createElement("div");
-      placeholder.className = "playing-placeholder";
-      placeholder.textContent = "🎮";
-      img.replaceWith(placeholder);
-    }, { once: true });
-  }
+  content.querySelector("img")?.addEventListener("error", event => {
+    const placeholder = document.createElement("div");
+    placeholder.className = "playing-placeholder";
+    placeholder.textContent = "🎮";
+    event.target.replaceWith(placeholder);
+  }, { once: true });
 }
 
 // ========================================
 // プロフィール詳細
 // ========================================
 
-function renderProfileDetails(profile = {}) {
+function renderProfileDetails(profile = currentProfile || {}) {
   const container = $("profile-details");
 
   if (!container) return;
@@ -212,74 +455,7 @@ function renderProfileDetails(profile = {}) {
 }
 
 // ========================================
-// プロフィール取得
-// ========================================
-
-async function loadProfile() {
-  try {
-    const profile = await api("/profile");
-
-    $("username").textContent = profile.name || "Unknown";
-
-    const avatar = $("avatar");
-
-    if (avatar) {
-      avatar.style.visibility = "visible";
-      avatar.src = profile.avatar || "";
-
-      avatar.onerror = () => {
-        avatar.style.visibility = "hidden";
-      };
-    }
-
-    const profileLink = $("profile-link");
-
-    if (profileLink) {
-      profileLink.href = profile.profileUrl || "#";
-    }
-
-    setStatus(profile.status);
-    renderActivityStatus(profile);
-    renderCurrentlyPlaying(profile);
-    renderProfileDetails(profile);
-
-    await loadProfileItems();
-
-  } catch (error) {
-    console.error("Profile error:", error);
-
-    $("username").textContent = "プロフィール取得失敗";
-    setStatus("Offline");
-
-    if ($("activity-status")) {
-      $("activity-status").textContent = "取得できません";
-    }
-
-    if ($("offline-duration")) {
-      $("offline-duration").textContent =
-        "Steamプロフィールを取得できませんでした";
-    }
-  }
-}
-
-// ========================================
-// Steamレベル
-// ========================================
-
-async function loadLevel() {
-  try {
-    const data = await api("/level");
-
-    $("steam-level").textContent = data.level ?? "--";
-
-  } catch (error) {
-    console.error("Level error:", error);
-    $("steam-level").textContent = "--";
-  }
-}
-
-// ========================================
-// アニメーションアバター・フレーム
+// アバター・プロフィールフレーム
 // ========================================
 
 async function loadProfileItems() {
@@ -303,6 +479,7 @@ async function loadProfileItems() {
       if (element.tagName === "VIDEO") {
         element.pause();
       }
+
       element.remove();
     });
 
@@ -325,6 +502,7 @@ async function loadProfileItems() {
       video.playsInline = true;
 
       const source = document.createElement("source");
+
       source.src = avatarVideo;
       source.type = avatarVideo.includes(".webm")
         ? "video/webm"
@@ -378,6 +556,7 @@ async function loadProfileItems() {
       video.playsInline = true;
 
       const source = document.createElement("source");
+
       source.src = frameVideo;
       source.type = frameVideo.includes(".webm")
         ? "video/webm"
@@ -402,6 +581,87 @@ async function loadProfileItems() {
 }
 
 // ========================================
+// プロフィール取得
+// ========================================
+
+async function loadProfile() {
+  try {
+    const profile = await api("/profile");
+
+    currentProfile = profile;
+
+    const username = $("username");
+
+    if (username) {
+      username.textContent = profile.name || "Unknown";
+    }
+
+    const avatar = $("avatar");
+
+    if (avatar && profile.avatar) {
+      avatar.style.visibility = "visible";
+      avatar.src = profile.avatar;
+
+      avatar.onerror = () => {
+        avatar.style.visibility = "hidden";
+      };
+    }
+
+    const profileLink = $("profile-link");
+
+    if (profileLink) {
+      profileLink.href = profile.profileUrl || "#";
+    }
+
+    setStatus(profile.status);
+    renderActivityStatus(profile);
+    renderCurrentlyPlaying(profile);
+    renderProfileDetails(profile);
+
+    await loadProfileItems();
+
+  } catch (error) {
+    console.error("Profile error:", error);
+
+    if ($("username")) {
+      $("username").textContent = "プロフィール取得失敗";
+    }
+
+    setStatus("Offline");
+
+    if ($("activity-status")) {
+      $("activity-status").textContent = "取得できません";
+    }
+
+    if ($("offline-duration")) {
+      $("offline-duration").textContent =
+        "Steamプロフィールを取得できませんでした";
+    }
+  }
+}
+
+// ========================================
+// Steamレベル
+// ========================================
+
+async function loadLevel() {
+  try {
+    const data = await api("/level");
+
+    if ($("steam-level")) {
+      $("steam-level").textContent = data.level ?? "--";
+    }
+
+  } catch (error) {
+    console.error("Level error:", error);
+
+    if ($("steam-level")) {
+      $("steam-level").textContent = "--";
+    }
+  }
+}
+
+// ========================================
 // 最近プレイしたゲーム
 // ========================================
 
@@ -412,9 +672,7 @@ function renderRecentGames(games) {
 
   if (!games.length) {
     list.innerHTML = `
-      <p class="empty-message">
-        最近プレイしたゲームはありません。
-      </p>
+      <p class="empty-message">最近プレイしたゲームはありません。</p>
     `;
     return;
   }
@@ -434,17 +692,9 @@ function renderRecentGames(games) {
       </div>
     </article>
   `).join("");
-
-  list.querySelectorAll("img").forEach(img => {
-    img.addEventListener("error", () => {
-      img.style.visibility = "hidden";
-    }, { once: true });
-  });
 }
 
 async function loadRecentGames() {
-  const list = $("recent-games-list");
-
   try {
     const data = await api("/recent-games");
 
@@ -453,18 +703,18 @@ async function loadRecentGames() {
   } catch (error) {
     console.error("Recent games error:", error);
 
+    const list = $("recent-games-list");
+
     if (list) {
       list.innerHTML = `
-        <p class="empty-message">
-          最近のゲームを取得できませんでした。
-        </p>
+        <p class="empty-message">最近のゲームを取得できませんでした。</p>
       `;
     }
   }
 }
 
 // ========================================
-// プレイ時間ランキング TOP10
+// ランキング TOP10
 // ========================================
 
 function renderTopRanking(games) {
@@ -538,13 +788,21 @@ function toggleFavorite(appid) {
 
   if (favorites.includes(Number(appid))) {
     favorites = favorites.filter(id => id !== Number(appid));
+    showToast("お気に入りから削除しました");
   } else {
     favorites.push(Number(appid));
+    showToast("お気に入りに追加しました", "success");
   }
 
   saveFavorites(favorites);
 
-  renderGames(allGames);
+  const keyword = $("game-search")?.value.trim().toLowerCase() || "";
+
+  const filtered = allGames.filter(game =>
+    (game.name || "").toLowerCase().includes(keyword)
+  );
+
+  renderGames(filtered);
   renderFavoriteGames();
 }
 
@@ -639,12 +897,6 @@ function renderGames(games) {
       </article>
     `;
   }).join("");
-
-  list.querySelectorAll("img").forEach(img => {
-    img.addEventListener("error", () => {
-      img.style.visibility = "hidden";
-    }, { once: true });
-  });
 }
 
 // ========================================
@@ -673,7 +925,7 @@ function saveActivityData(data) {
 function recordActivitySnapshot() {
   if (!allGames.length) return;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE");
 
   const current = {};
 
@@ -696,6 +948,7 @@ function recordActivitySnapshot() {
 
   if (Object.keys(previous).length > 0 && minutesPlayed > 0) {
     data.days = data.days || {};
+
     data.days[today] =
       (Number(data.days[today]) || 0) + minutesPlayed;
   }
@@ -721,7 +974,7 @@ function renderActivityCalendar() {
     const date = new Date(today);
     date.setDate(today.getDate() - i);
 
-    const key = date.toISOString().slice(0, 10);
+    const key = date.toLocaleDateString("sv-SE");
     const minutes = Number(days[key]) || 0;
 
     calendarDays.push({ key, minutes });
@@ -771,9 +1024,10 @@ async function loadGames() {
     const totalGames = $("total-games");
 
     if (totalGames) {
-      totalGames.textContent =
-        (data.totalGames ?? allGames.length)
-          .toLocaleString("ja-JP");
+      animateNumber(
+        totalGames,
+        data.totalGames ?? allGames.length
+      );
     }
 
     const totalMinutes = allGames.reduce(
@@ -795,7 +1049,14 @@ async function loadGames() {
       Number(a.playtime_forever || 0)
     );
 
-    renderGames(allGames);
+    const keyword = $("game-search")?.value.trim().toLowerCase() || "";
+
+    renderGames(
+      allGames.filter(game =>
+        (game.name || "").toLowerCase().includes(keyword)
+      )
+    );
+
     renderTopRanking(allGames);
     renderFavoriteGames();
 
@@ -806,13 +1067,19 @@ async function loadGames() {
   } catch (error) {
     console.error("Games error:", error);
 
-    $("game-list").innerHTML = `
-      <p class="empty-message">ゲーム一覧を取得できませんでした。</p>
-    `;
+    if ($("game-list")) {
+      $("game-list").innerHTML = `
+        <p class="empty-message">ゲーム一覧を取得できませんでした。</p>
+      `;
+    }
 
-    $("ranking-list").innerHTML = `
-      <p class="empty-message">ランキングを取得できませんでした。</p>
-    `;
+    if ($("ranking-list")) {
+      $("ranking-list").innerHTML = `
+        <p class="empty-message">ランキングを取得できませんでした。</p>
+      `;
+    }
+
+    showToast("ゲーム一覧を取得できませんでした", "error");
   }
 }
 
@@ -847,8 +1114,11 @@ async function loadAchievements(appid, gameName) {
       ? Math.round(unlockedCount / total * 100)
       : 0;
 
-    $("total-achievements").textContent =
-      unlockedCount.toLocaleString("ja-JP");
+    const achievementCount = $("total-achievements");
+
+    if (achievementCount) {
+      animateNumber(achievementCount, unlockedCount);
+    }
 
     if (!total) {
       panel.innerHTML = `
@@ -910,70 +1180,174 @@ async function loadAchievements(appid, gameName) {
       </div>
     `;
 
+    showPage("achievements");
+
   } catch (error) {
     console.error("Achievements error:", error);
 
     panel.innerHTML = `
-      <p class="empty-message">
-        実績を取得できませんでした。
-      </p>
+      <p class="empty-message">実績を取得できませんでした。</p>
     `;
+
+    showToast("実績を取得できませんでした", "error");
   }
 }
 
 // ========================================
-// イベント
+// 検索
 // ========================================
 
-// ゲーム検索
+$("game-search")?.addEventListener("input", event => {
+  const keyword = event.target.value.trim().toLowerCase();
 
-const gameSearch = $("game-search");
+  const filtered = allGames.filter(game =>
+    (game.name || "").toLowerCase().includes(keyword)
+  );
 
-if (gameSearch) {
-  gameSearch.addEventListener("input", event => {
-    const keyword = event.target.value
-      .trim()
-      .toLowerCase();
+  renderGames(filtered);
+});
 
-    const filtered = allGames.filter(game =>
-      (game.name || "").toLowerCase().includes(keyword)
-    );
-
-    renderGames(filtered);
-  });
-}
-
-// お気に入りボタン
+// ========================================
+// お気に入り・実績ボタン
+// ========================================
 
 document.addEventListener("click", event => {
   const favoriteButton =
     event.target.closest("[data-favorite]");
 
-  if (!favoriteButton) return;
+  if (favoriteButton) {
+    const appid = Number(favoriteButton.dataset.favorite);
 
-  const appid = Number(favoriteButton.dataset.favorite);
+    if (appid) {
+      toggleFavorite(appid);
+    }
 
-  if (appid) {
-    toggleFavorite(appid);
+    return;
+  }
+
+  const achievementButton =
+    event.target.closest(".achievement-button");
+
+  if (achievementButton) {
+    loadAchievements(
+      achievementButton.dataset.appid,
+      achievementButton.dataset.name
+    );
   }
 });
 
-// 実績ボタン
+// ========================================
+// 手動更新
+// ========================================
 
-const gameList = $("game-list");
+async function refreshAll(showMessage = true) {
+  if (isRefreshing) return;
 
-if (gameList) {
-  gameList.addEventListener("click", event => {
-    const button =
-      event.target.closest(".achievement-button");
+  isRefreshing = true;
 
-    if (!button) return;
+  const button = $("refresh-button");
 
-    loadAchievements(
-      button.dataset.appid,
-      button.dataset.name
-    );
-  });
+  if (button) {
+    button.classList.add("refreshing");
+    button.disabled = true;
+  }
+
+  try {
+    await Promise.all([
+      loadProfile(),
+      loadLevel(),
+      loadGames(),
+      loadRecentGames()
+    ]);
+
+    if (showMessage) {
+      showToast("SteamPulseを更新しました", "success");
+    }
+
+  } finally {
+    isRefreshing = false;
+
+    if (button) {
+      button.classList.remove("refreshing");
+      button.disabled = false;
+    }
+  }
+}
+
+$("refresh-button")?.addEventListener("click", () => {
+  refreshAll(true);
+});
+
+// ========================================
+// 自動更新
+// ========================================
+
+function setupAutoRefresh() {
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
+
+  const toggle = $("auto-refresh-toggle");
+  const intervalSelect = $("refresh-interval");
+
+  if (toggle) {
+    toggle.checked = settings.autoRefresh;
+  }
+
+  if (intervalSelect) {
+    intervalSelect.value = String(settings.refreshInterval);
+  }
+
+  if (!settings.autoRefresh) return;
+
+  const seconds = Math.max(
+    30,
+    Number(settings.refreshInterval) || 60
+  );
+
+  autoRefreshTimer = setInterval(() => {
+    refreshAll(false);
+  }, seconds * 1000);
+}
+
+$("auto-refresh-toggle")?.addEventListener("change", event => {
+  settings.autoRefresh = event.target.checked;
+
+  saveSettings();
+  setupAutoRefresh();
+
+  showToast(
+    settings.autoRefresh ? "自動更新を有効にしました" : "自動更新を停止しました"
+  );
+});
+
+$("refresh-interval")?.addEventListener("change", event => {
+  settings.refreshInterval = Number(event.target.value) || 60;
+
+  saveSettings();
+  setupAutoRefresh();
+
+  showToast("更新間隔を変更しました", "success");
+});
+
+// ========================================
+// 設定の初期反映
+// ========================================
+
+function applySettings() {
+  applyTheme(settings.theme);
+  applyAnimationSetting();
+
+  if ($("auto-refresh-toggle")) {
+    $("auto-refresh-toggle").checked = settings.autoRefresh;
+  }
+
+  if ($("refresh-interval")) {
+    $("refresh-interval").value = String(settings.refreshInterval);
+  }
+
+  setupAutoRefresh();
 }
 
 // ========================================
@@ -981,14 +1355,13 @@ if (gameList) {
 // ========================================
 
 async function initialize() {
+  applySettings();
+
   renderActivityCalendar();
 
-  await Promise.all([
-    loadProfile(),
-    loadLevel(),
-    loadGames(),
-    loadRecentGames()
-  ]);
+  await refreshAll(false);
+
+  showPage("home");
 }
 
 initialize();
