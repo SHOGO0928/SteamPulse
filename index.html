@@ -8,395 +8,391 @@
   <meta name="description" content="SteamPulse 2.0 - Personal Steam Dashboard">
   <title>SteamPulse 2.0</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
 </head>
 <body>
+<div class="app-shell">
 
-  <div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#" data-page-link="home">
+      <span class="brand-icon">S</span>
+      <span>Steam<span class="brand-accent">Pulse</span>
+        <small>VERSION 2.0</small>
+      </span>
+    </a>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#" data-page-link="home">
-        <span class="brand-icon">S</span>
-        <span>Steam<span class="brand-accent">Pulse</span>
-        <small>VERSION 2.0</small></span>
-      </a>
+    <div class="sidebar-label">MENU</div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-page-link="home"><span class="nav-icon">⌂</span>ホーム</button>
+      <button class="nav-item" data-page-link="library"><span class="nav-icon">▦</span>ライブラリ</button>
+      <button class="nav-item" data-page-link="achievements"><span class="nav-icon">♛</span>実績</button>
+      <button class="nav-item" data-page-link="statistics"><span class="nav-icon">▥</span>統計</button>
+    </nav>
 
-      <div class="sidebar-label">MENU</div>
-
-      <nav class="sidebar-nav">
-        <button class="nav-item active" data-page-link="home">
-          <span class="nav-icon">⌂</span>
-          <span>ホーム</span>
-        </button>
-
-        <button class="nav-item" data-page-link="library">
-          <span class="nav-icon">▦</span>
-          <span>ライブラリ</span>
-        </button>
-
-        <button class="nav-item" data-page-link="achievements">
-          <span class="nav-icon">♛</span>
-          <span>実績</span>
-        </button>
-
-        <button class="nav-item" data-page-link="statistics">
-          <span class="nav-icon">▥</span>
-          <span>統計</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <div class="sidebar-label">SYSTEM</div>
-        <button class="nav-item" data-page-link="settings">
-          <span class="nav-icon">⚙</span>
-          <span>設定</span>
-        </button>
-
-        <div class="sidebar-version">
-          <span class="version-dot"></span>
-          SteamPulse 2.0
-          <small>PERSONAL DASHBOARD</small>
-        </div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-label">SYSTEM</div>
+      <button class="nav-item" data-page-link="settings"><span class="nav-icon">⚙</span>設定</button>
+      <div class="sidebar-version">
+        <span class="version-dot"></span> SteamPulse 2.0
+        <small>PERSONAL DASHBOARD</small>
       </div>
-    </aside>
+    </div>
+  </aside>
 
-    <!-- MAIN -->
-    <div class="main-area">
+  <div class="main-area">
+    <header class="topbar">
+      <button class="menu-toggle" id="menu-toggle" aria-label="メニュー">☰</button>
+      <div class="breadcrumb">
+        <span>SteamPulse</span>
+        <span class="breadcrumb-divider">/</span>
+        <strong id="page-title">ホーム</strong>
+      </div>
+      <div class="topbar-actions">
+        <span class="connection-status"><span class="live-dot"></span>STEAM DASHBOARD</span>
+        <button class="refresh-button" id="refresh-button">↻ <span>更新</span></button>
+      </div>
+    </header>
 
-      <header class="topbar">
-        <button class="menu-toggle" id="menu-toggle" aria-label="メニュー">☰</button>
+    <main class="content">
 
-        <div class="breadcrumb">
-          <span>SteamPulse</span>
-          <span class="breadcrumb-divider">/</span>
-          <strong id="page-title">ホーム</strong>
-        </div>
-
-        <div class="topbar-actions">
-          <span class="connection-status">
-            <span class="live-dot"></span>
-            STEAM DASHBOARD
-          </span>
-
-          <button class="refresh-button" id="refresh-button" title="更新">
-            ↻ <span>更新</span>
-          </button>
-        </div>
-      </header>
-
-      <main class="content">
-
-        <!-- HOME -->
-        <div class="page active" data-page="home">
-
-          <div class="welcome-heading">
-            <div>
-              <span class="eyebrow">PERSONAL DASHBOARD</span>
-              <h1>ホーム</h1>
-              <p>Steamアカウントの現在の状況</p>
-            </div>
-            <span class="page-version">STEAMPULSE 2.0</span>
+      <!-- HOME -->
+      <section class="page active" data-page="home">
+        <div class="welcome-heading">
+          <div>
+            <span class="eyebrow">PERSONAL DASHBOARD</span>
+            <h1>ホーム</h1>
+            <p>Steamアカウントの現在の状況</p>
           </div>
-
-          <section class="profile-card">
-            <div class="profile-cover">
-              <span class="cover-label">STEAM PROFILE</span>
-            </div>
-
-            <div class="profile-content">
-              <div class="steampulse-avatar-wrap">
-                <img id="avatar" class="avatar steampulse-avatar-image" src="" alt="Steam avatar">
-              </div>
-
-              <div class="profile-info">
-                <h2 id="username">読み込み中...</h2>
-                <div class="profile-status">
-                  <span id="status-dot" class="status-dot"></span>
-                  <span id="status">Steamに接続中...</span>
-                </div>
-                <a id="profile-link" href="#" target="_blank" rel="noopener">
-                  Steamプロフィールを開く ↗
-                </a>
-              </div>
-
-              <div class="level-card">
-                <span class="level-label">STEAM LEVEL</span>
-                <strong id="steam-level">--</strong>
-              </div>
-            </div>
-          </section>
-
-          <section class="section">
-            <div class="section-heading">
-              <div>
-                <span class="eyebrow">PROFILE DETAILS</span>
-                <h2>プロフィール詳細</h2>
-                <p class="section-description">Steamから取得できる公開情報</p>
-              </div>
-            </div>
-            <div id="profile-details" class="profile-details-grid">
-              <p class="loading">読み込み中...</p>
-            </div>
-          </section>
-
-          <section class="activity-grid">
-            <article class="activity-card">
-              <div class="activity-heading">
-                <span class="activity-eyebrow">ONLINE STATUS</span>
-                <span class="activity-icon">●</span>
-              </div>
-              <div class="activity-status-row">
-                <span id="activity-status-dot" class="status-dot"></span>
-                <strong id="activity-status">読み込み中...</strong>
-              </div>
-              <p id="offline-duration" class="activity-description">
-                Steamの状態を確認しています...
-              </p>
-            </article>
-
-            <article class="activity-card playing-card">
-              <div class="activity-heading">
-                <span class="activity-eyebrow">CURRENTLY PLAYING</span>
-                <span class="activity-icon">🎮</span>
-              </div>
-              <div id="playing-content" class="playing-content">
-                <div class="playing-placeholder">🎮</div>
-                <div class="playing-info">
-                  <strong id="playing-name">読み込み中...</strong>
-                  <p id="playing-description">ゲーム情報を取得しています...</p>
-                </div>
-              </div>
-            </article>
-          </section>
-
-          <section class="stats-grid">
-            <article class="stat-card">
-              <span class="stat-label">所有ゲーム</span>
-              <strong id="total-games" data-count="0">--</strong>
-              <span class="stat-sub">TOTAL GAMES</span>
-            </article>
-
-            <article class="stat-card">
-              <span class="stat-label">総プレイ時間</span>
-              <strong id="total-hours" data-count="0">--</strong>
-              <span class="stat-sub">TOTAL PLAYTIME</span>
-            </article>
-
-            <article class="stat-card">
-              <span class="stat-label">実績解除数</span>
-              <strong id="total-achievements" data-count="0">--</strong>
-              <span class="stat-sub">UNLOCKED ACHIEVEMENTS</span>
-            </article>
-          </section>
-
-          <section class="section">
-            <div class="section-heading">
-              <div>
-                <span class="eyebrow">RECENTLY PLAYED</span>
-                <h2>最近プレイしたゲーム</h2>
-                <p class="section-description">直近2週間のプレイ履歴</p>
-              </div>
-            </div>
-            <div id="recent-games-list" class="recent-games-list">
-              <p class="loading">読み込み中...</p>
-            </div>
-          </section>
-
+          <span class="page-version">STEAMPULSE 2.0</span>
         </div>
 
-        <!-- LIBRARY -->
-        <div class="page" data-page="library">
-          <div class="welcome-heading">
-            <div>
-              <span class="eyebrow">YOUR COLLECTION</span>
-              <h1>ゲームライブラリ</h1>
-              <p>所有しているゲームを管理</p>
+        <section class="profile-card">
+          <div class="profile-cover"><span class="cover-label">STEAM PROFILE</span></div>
+          <div class="profile-content">
+            <div class="steampulse-avatar-wrap">
+              <img id="avatar" class="avatar steampulse-avatar-image" src="" alt="Steam avatar">
+            </div>
+            <div class="profile-info">
+              <h2 id="username">読み込み中...</h2>
+              <div class="profile-status">
+                <span id="status-dot" class="status-dot"></span>
+                <span id="status">Steamに接続中...</span>
+              </div>
+              <a id="profile-link" href="#" target="_blank" rel="noopener">Steamプロフィールを開く ↗</a>
+            </div>
+            <div class="level-card">
+              <span class="level-label">STEAM LEVEL</span>
+              <strong id="steam-level">--</strong>
             </div>
           </div>
+        </section>
 
-          <section class="section">
-            <div class="section-heading">
-              <div>
-                <span class="eyebrow">FAVORITES</span>
-                <h2>お気に入り</h2>
-                <p class="section-description">☆ボタンでお気に入りに登録できます</p>
-              </div>
-            </div>
-            <div id="favorite-games-list" class="favorite-games-list">
-              <p class="empty-message">まだお気に入りがありません。</p>
-            </div>
-          </section>
-
-          <section class="section">
-            <div class="section-heading library-heading">
-              <div>
-                <span class="eyebrow">ALL GAMES</span>
-                <h2>すべてのゲーム</h2>
-                <p class="section-description">ゲーム名で検索できます</p>
-              </div>
-              <input id="game-search" class="search" type="search"
-                placeholder="ゲームを検索..." autocomplete="off">
-            </div>
-            <div id="game-list" class="game-list">
-              <p class="loading">ゲームを読み込んでいます...</p>
-            </div>
-          </section>
-        </div>
-
-        <!-- ACHIEVEMENTS -->
-        <div class="page" data-page="achievements">
-          <div class="welcome-heading">
+        <section class="section">
+          <div class="section-heading">
             <div>
-              <span class="eyebrow">ACHIEVEMENTS</span>
-              <h1>実績コレクション</h1>
-              <p>ゲームごとの実績解除状況</p>
+              <span class="eyebrow">PROFILE DETAILS</span>
+              <h2>プロフィール詳細</h2>
+              <p class="section-description">Steamから取得できる公開情報</p>
             </div>
           </div>
+          <div id="profile-details" class="profile-details-grid">
+            <p class="loading">読み込み中...</p>
+          </div>
+        </section>
 
-          <section class="section">
-            <div class="achievement-panel" id="achievement-panel">
-              <div class="empty-state">
-                <span class="empty-icon">🏆</span>
-                <p>ライブラリから「実績を見る」を選択してください。</p>
+        <section class="activity-grid">
+          <article class="activity-card">
+            <div class="activity-heading">
+              <span class="activity-eyebrow">ONLINE STATUS</span><span>●</span>
+            </div>
+            <div class="activity-status-row">
+              <span id="activity-status-dot" class="status-dot"></span>
+              <strong id="activity-status">読み込み中...</strong>
+            </div>
+            <p id="offline-duration" class="activity-description">Steamの状態を確認しています...</p>
+          </article>
+
+          <article class="activity-card playing-card">
+            <div class="activity-heading">
+              <span class="activity-eyebrow">CURRENTLY PLAYING</span><span>🎮</span>
+            </div>
+            <div id="playing-content" class="playing-content">
+              <div class="playing-placeholder">🎮</div>
+              <div class="playing-info">
+                <strong id="playing-name">読み込み中...</strong>
+                <p id="playing-description">ゲーム情報を取得しています...</p>
               </div>
             </div>
-          </section>
-        </div>
+            <div id="playing-elapsed" class="playing-elapsed">プレイ状態を確認中...</div>
+          </article>
+        </section>
 
-        <!-- STATISTICS -->
-        <div class="page" data-page="statistics">
-          <div class="welcome-heading">
+        <section class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">所有ゲーム</span>
+            <strong id="total-games">--</strong>
+            <span class="stat-sub">TOTAL GAMES</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">総プレイ時間</span>
+            <strong id="total-hours">--</strong>
+            <span class="stat-sub">TOTAL PLAYTIME</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">実績解除数</span>
+            <strong id="total-achievements">--</strong>
+            <span class="stat-sub">UNLOCKED ACHIEVEMENTS</span>
+          </article>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
             <div>
-              <span class="eyebrow">YOUR STATISTICS</span>
-              <h1>プレイ統計</h1>
-              <p>プレイ時間とゲームの記録</p>
+              <span class="eyebrow">RECENTLY PLAYED</span>
+              <h2>最近プレイしたゲーム</h2>
+              <p class="section-description">直近2週間のプレイ履歴</p>
             </div>
           </div>
+          <div id="recent-games-list" class="recent-games-list">
+            <p class="loading">読み込み中...</p>
+          </div>
+        </section>
+      </section>
 
-          <section class="section">
-            <div class="section-heading">
-              <div>
-                <span class="eyebrow">PLAYTIME RANKING</span>
-                <h2>プレイ時間ランキング TOP10</h2>
-              </div>
-            </div>
-            <div id="ranking-list" class="ranking-list">
-              <p class="loading">ランキングを作成しています...</p>
-            </div>
-          </section>
-
-          <section class="section">
-            <div class="section-heading">
-              <div>
-                <span class="eyebrow">PLAY ACTIVITY</span>
-                <h2>プレイ履歴カレンダー</h2>
-                <p class="section-description">SteamPulseが記録したプレイ時間の変化</p>
-              </div>
-            </div>
-
-            <div class="calendar-card">
-              <div class="calendar-legend">
-                <span>少ない</span>
-                <i class="activity-level level-0"></i>
-                <i class="activity-level level-1"></i>
-                <i class="activity-level level-2"></i>
-                <i class="activity-level level-3"></i>
-                <i class="activity-level level-4"></i>
-                <span>多い</span>
-              </div>
-
-              <div id="activity-calendar" class="activity-calendar">
-                <p class="loading">カレンダーを準備しています...</p>
-              </div>
-
-              <p class="calendar-note">
-                ※ SteamPulseが記録を開始した後のプレイ時間の変化を表示します。
-              </p>
-            </div>
-          </section>
+      <!-- LIBRARY -->
+      <section class="page" data-page="library">
+        <div class="welcome-heading">
+          <div>
+            <span class="eyebrow">YOUR COLLECTION</span>
+            <h1>ゲームライブラリ</h1>
+            <p>所有しているゲームを管理</p>
+          </div>
         </div>
 
-        <!-- SETTINGS -->
-        <div class="page" data-page="settings">
-          <div class="welcome-heading">
+        <section class="section">
+          <div class="section-heading">
             <div>
-              <span class="eyebrow">CUSTOMIZATION</span>
-              <h1>設定</h1>
-              <p>SteamPulseの表示をカスタマイズ</p>
+              <span class="eyebrow">FAVORITES</span>
+              <h2>お気に入り</h2>
+              <p class="section-description">☆ボタンでお気に入りに登録できます</p>
             </div>
           </div>
+          <div id="favorite-games-list" class="favorite-games-list">
+            <p class="empty-message">まだお気に入りがありません。</p>
+          </div>
+        </section>
 
-          <section class="section settings-section">
-            <div class="settings-card">
-              <div>
-                <h2>テーマカラー</h2>
-                <p>SteamPulseのアクセントカラーを変更します。</p>
-              </div>
-
-              <div class="theme-options">
-                <button class="theme-option active" data-theme="blue">
-                  <span class="theme-swatch blue-swatch"></span>
-                  Steam Blue
-                </button>
-                <button class="theme-option" data-theme="purple">
-                  <span class="theme-swatch purple-swatch"></span>
-                  Purple
-                </button>
-                <button class="theme-option" data-theme="cyan">
-                  <span class="theme-swatch cyan-swatch"></span>
-                  Cyber Cyan
-                </button>
-              </div>
+        <section class="section">
+          <div class="section-heading library-heading">
+            <div>
+              <span class="eyebrow">ALL GAMES</span>
+              <h2>すべてのゲーム</h2>
+              <p class="section-description">検索・並べ替えができます</p>
             </div>
-
-            <div class="settings-card">
-              <div>
-                <h2>自動更新</h2>
-                <p>Steam情報を定期的に再取得します。</p>
-              </div>
-              <label class="setting-toggle">
-                <input type="checkbox" id="auto-refresh-toggle" checked>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <div class="settings-card">
-              <div>
-                <h2>アニメーション</h2>
-                <p>画面の動きや演出を有効にします。</p>
-              </div>
-              <label class="setting-toggle">
-                <input type="checkbox" id="animation-toggle" checked>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <div class="settings-card">
-              <div>
-                <h2>更新間隔</h2>
-                <p>自動更新の間隔を選択します。</p>
-              </div>
-              <select id="refresh-interval" class="settings-select">
-                <option value="30000">30秒</option>
-                <option value="60000" selected>60秒</option>
-                <option value="120000">2分</option>
-                <option value="300000">5分</option>
+            <div class="library-controls">
+              <input id="game-search" class="search" type="search" placeholder="ゲームを検索..." autocomplete="off">
+              <select id="game-sort" class="settings-select" aria-label="並べ替え">
+                <option value="playtime">プレイ時間順</option>
+                <option value="name">名前順</option>
+                <option value="recent">最近遊んだ順</option>
               </select>
             </div>
-          </section>
+          </div>
+          <div id="game-list" class="game-list">
+            <p class="loading">ゲームを読み込んでいます...</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- ACHIEVEMENTS -->
+      <section class="page" data-page="achievements">
+        <div class="welcome-heading">
+          <div>
+            <span class="eyebrow">ACHIEVEMENTS</span>
+            <h1>実績コレクション</h1>
+            <p>ゲームごとの実績解除状況</p>
+          </div>
+        </div>
+        <section class="section">
+          <div class="achievement-filters">
+            <button class="filter-button active" data-achievement-filter="all">すべて</button>
+            <button class="filter-button" data-achievement-filter="unlocked">解除済み</button>
+            <button class="filter-button" data-achievement-filter="locked">未解除</button>
+            <button class="filter-button" data-achievement-filter="rare">レア実績</button>
+          </div>
+          <div class="achievement-panel" id="achievement-panel">
+            <div class="empty-state">
+              <span class="empty-icon">🏆</span>
+              <p>ライブラリから「実績を見る」を選択してください。</p>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- STATISTICS -->
+      <section class="page" data-page="statistics">
+        <div class="welcome-heading">
+          <div>
+            <span class="eyebrow">YOUR STATISTICS</span>
+            <h1>プレイ統計</h1>
+            <p>プレイ時間とゲームの記録</p>
+          </div>
         </div>
 
-        <footer class="app-footer">
-          <span>STEAMPULSE 2.0</span>
-          <span>PERSONAL STEAM DASHBOARD</span>
-        </footer>
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">PLAYTIME ANALYTICS</span>
+              <h2>プレイ時間グラフ</h2>
+              <p class="section-description">SteamPulseが記録したプレイ時間の推移</p>
+            </div>
+            <select id="chart-range" class="settings-select">
+              <option value="7">過去7日</option>
+              <option value="30" selected>過去30日</option>
+              <option value="90">過去90日</option>
+            </select>
+          </div>
+          <div class="chart-card">
+            <div class="chart-summary">
+              <span>選択期間のプレイ時間</span>
+              <strong id="chart-total">データ収集中</strong>
+            </div>
+            <div id="playtime-chart" class="playtime-chart">
+              <p class="empty-message">プレイ時間の記録を準備しています。</p>
+            </div>
+            <p class="chart-note">※ SteamPulseが取得したプレイ時間の差分を記録します。過去の記録は遡って取得できません。</p>
+          </div>
+        </section>
 
-      </main>
-    </div>
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">PLAYTIME RANKING</span>
+              <h2>プレイ時間ランキング TOP10</h2>
+            </div>
+          </div>
+          <div id="ranking-list" class="ranking-list">
+            <p class="loading">ランキングを作成しています...</p>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">PLAY ACTIVITY</span>
+              <h2>プレイ履歴カレンダー</h2>
+              <p class="section-description">SteamPulseが記録したプレイ時間の変化</p>
+            </div>
+          </div>
+          <div class="calendar-card">
+            <div class="calendar-legend">
+              <span>少ない</span>
+              <i class="activity-level level-0"></i>
+              <i class="activity-level level-1"></i>
+              <i class="activity-level level-2"></i>
+              <i class="activity-level level-3"></i>
+              <i class="activity-level level-4"></i>
+              <span>多い</span>
+            </div>
+            <div id="activity-calendar" class="activity-calendar">
+              <p class="loading">カレンダーを準備しています...</p>
+            </div>
+            <p class="calendar-note">※ SteamPulseが記録を開始した後のプレイ時間の変化を表示します。</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" data-page="settings">
+        <div class="welcome-heading">
+          <div>
+            <span class="eyebrow">CUSTOMIZATION</span>
+            <h1>設定</h1>
+            <p>SteamPulseの表示をカスタマイズ</p>
+          </div>
+        </div>
+
+        <section class="section settings-section">
+          <div class="settings-card">
+            <div>
+              <h2>テーマカラー</h2>
+              <p>アクセントカラーを変更します。</p>
+            </div>
+            <div class="theme-options">
+              <button class="theme-option active" data-theme="blue"><span class="theme-swatch blue-swatch"></span>Steam Blue</button>
+              <button class="theme-option" data-theme="purple"><span class="theme-swatch purple-swatch"></span>Purple</button>
+              <button class="theme-option" data-theme="cyan"><span class="theme-swatch cyan-swatch"></span>Cyber Cyan</button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div>
+              <h2>背景スタイル</h2>
+              <p>画面の背景を変更します。</p>
+            </div>
+            <select id="background-style" class="settings-select">
+              <option value="default">標準</option>
+              <option value="darker">ディープブラック</option>
+              <option value="blue">ネイビーブルー</option>
+            </select>
+          </div>
+
+          <div class="settings-card">
+            <div>
+              <h2>ホームの統計カード</h2>
+              <p>ホーム画面の統計表示を切り替えます。</p>
+            </div>
+            <label class="setting-toggle">
+              <input type="checkbox" id="show-home-stats" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <div>
+              <h2>自動更新</h2>
+              <p>Steam情報を定期的に再取得します。</p>
+            </div>
+            <label class="setting-toggle">
+              <input type="checkbox" id="auto-refresh-toggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <div>
+              <h2>アニメーション</h2>
+              <p>画面の動きや演出を有効にします。</p>
+            </div>
+            <label class="setting-toggle">
+              <input type="checkbox" id="animation-toggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <div>
+              <h2>更新間隔</h2>
+              <p>自動更新の間隔を選択します。</p>
+            </div>
+            <select id="refresh-interval" class="settings-select">
+              <option value="30000">30秒</option>
+              <option value="60000" selected>60秒</option>
+              <option value="120000">2分</option>
+              <option value="300000">5分</option>
+            </select>
+          </div>
+        </section>
+      </section>
+
+      <footer class="app-footer">
+        <span>STEAMPULSE 2.0</span>
+        <span>PERSONAL STEAM DASHBOARD</span>
+      </footer>
+    </main>
   </div>
+</div>
 
-  <div class="toast-container" id="toast-container"></div>
-
-  <script src="js/app.js"></script>
+<div class="toast-container" id="toast-container"></div>
 </body>
 </html>
