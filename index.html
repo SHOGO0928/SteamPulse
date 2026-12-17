@@ -31,14 +31,14 @@
       </div>
 
       <div class="profile-content">
-<div class="steampulse-avatar-wrap">
-  <img
-    id="avatar"
-    class="avatar steampulse-avatar-image"
-    src=""
-    alt="Steam avatar"
-  >
-</div>
+        <div class="steampulse-avatar-wrap">
+          <img
+            id="avatar"
+            class="avatar steampulse-avatar-image"
+            src=""
+            alt="Steam avatar"
+          >
+        </div>
 
         <div class="profile-info">
           <h1 id="username">読み込み中...</h1>
@@ -63,6 +63,47 @@
           <strong id="steam-level">--</strong>
         </div>
       </div>
+    </section>
+
+    <!-- ONLINE STATUS / PLAYING -->
+    <section class="activity-grid">
+
+      <!-- ONLINE STATUS -->
+      <article class="activity-card">
+        <div class="activity-heading">
+          <span class="activity-eyebrow">ONLINE STATUS</span>
+          <span class="activity-icon">●</span>
+        </div>
+
+        <div class="activity-status-row">
+          <span id="activity-status-dot" class="status-dot"></span>
+          <strong id="activity-status">読み込み中...</strong>
+        </div>
+
+        <p id="offline-duration" class="activity-description">
+          Steamの状態を確認しています...
+        </p>
+      </article>
+
+      <!-- CURRENTLY PLAYING -->
+      <article class="activity-card playing-card">
+        <div class="activity-heading">
+          <span class="activity-eyebrow">CURRENTLY PLAYING</span>
+          <span class="activity-icon">🎮</span>
+        </div>
+
+        <div id="playing-content" class="playing-content">
+          <div class="playing-placeholder">
+            <span>🎮</span>
+          </div>
+
+          <div class="playing-info">
+            <strong id="playing-name">読み込み中...</strong>
+            <p id="playing-description">ゲーム情報を取得しています...</p>
+          </div>
+        </div>
+      </article>
+
     </section>
 
     <!-- STATS -->
