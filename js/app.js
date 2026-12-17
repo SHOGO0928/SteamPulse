@@ -48,7 +48,9 @@ function saveSettings() {
 // =====================================
 
 async function api(path) {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await fetch(`${API_URL}${path}`, {
+    cache: "no-store"
+  });
 
   let data;
 
@@ -242,30 +244,78 @@ $("animation-toggle")?.addEventListener("change", event => {
 // PROFILE STATUS
 // =====================================
 
+function normalizeSteamStatus(profileOrStatus) {
+  const raw = profileOrStatus && typeof profileOrStatus === "object"
+    ? (profileOrStatus.status ?? profileOrStatus.personastate)
+    : profileOrStatus;
+
+  const numericStatuses = {
+    0: "Offline",
+    1: "Online",
+    2: "Busy",
+    3: "Away",
+    4: "Snooze",
+    5: "Looking to Trade",
+    6: "Looking to Play"
+  };
+
+  if (
+    typeof raw === "number" ||
+    /^\d+$/.test(String(raw ?? "").trim())
+  ) {
+    return numericStatuses[Number(raw)] || "Unknown";
+  }
+
+  const value = String(raw ?? "").trim();
+
+  if (!value) return "Unknown";
+
+  const known = {
+    offline: "Offline",
+    online: "Online",
+    busy: "Busy",
+    away: "Away",
+    snooze: "Snooze",
+    "looking to trade": "Looking to Trade",
+    "looking to play": "Looking to Play"
+  };
+
+  return known[value.toLowerCase()] || value;
+}
+
 function setStatus(status) {
-  const online = status && status !== "Offline";
+  status = normalizeSteamStatus(status);
+
+  const online =
+    status !== "Offline" &&
+    status !== "Unknown";
 
   if ($("status")) {
-    $("status").textContent = status || "不明";
+    $("status").textContent =
+      status === "Unknown" ? "不明" : status;
   }
 
   ["status-dot", "activity-status-dot"].forEach(id => {
     const dot = $(id);
 
     if (dot) {
-      dot.className = `status-dot ${online ? "online" : "offline"}`;
+      dot.className =
+        `status-dot ${online ? "online" : "offline"}`;
     }
   });
 
   if ($("activity-status")) {
-    $("activity-status").textContent = status || "不明";
+    $("activity-status").textContent =
+      status === "Unknown" ? "不明" : status;
   }
 }
 
 function renderActivityStatus(profile) {
   if (!$("offline-duration")) return;
 
-  if (profile.status === "Offline" && profile.lastlogoff) {
+  const status = normalizeSteamStatus(profile);
+
+  if (status === "Offline" && profile.lastlogoff) {
     const elapsed = Math.max(
       0,
       Date.now() - profile.lastlogoff * 1000
@@ -278,6 +328,10 @@ function renderActivityStatus(profile) {
 
     $("offline-duration").textContent =
       `最終オンラインから ${hours}時間 ${minutes}分`;
+
+  } else if (status === "Unknown") {
+    $("offline-duration").textContent =
+      "Steamのオンライン状況を取得できません";
 
   } else {
     $("offline-duration").textContent =
@@ -349,7 +403,7 @@ function renderProfileDetails(profile = currentProfile) {
   if (!container || !profile) return;
 
   const details = [
-    ["プロフィール状態", profile.status || "不明"],
+    ["プロフィール状態", normalizeSteamStatus(profile)],
     ["Steam ID", profile.steamid || profile.steamId || "取得不可"],
     ["アカウント名", profile.name || "不明"],
     [
@@ -425,15 +479,13 @@ async function loadProfileItems() {
       "";
 
     const framePath =
-      frame?.imageLarge ||
       frame?.imageSmall ||
+      frame?.imageLarge ||
       "";
 
-    // WRAPPER
     wrapper.style.position = "relative";
     wrapper.style.overflow = "visible";
 
-    // STATIC AVATAR
     const staticAvatar = $("avatar");
 
     if (staticAvatar) {
@@ -451,6 +503,7 @@ async function loadProfileItems() {
       video.loop = true;
       video.muted = true;
       video.playsInline = true;
+
       video.setAttribute("playsinline", "");
       video.setAttribute("muted", "");
       video.setAttribute("autoplay", "");
@@ -535,6 +588,7 @@ async function loadProfile() {
   try {
     const profile = await api("/profile");
 
+    profile.status = normalizeSteamStatus(profile);
     currentProfile = profile;
 
     if ($("username")) {
@@ -906,7 +960,6 @@ function recordActivitySnapshot() {
   });
 
   const data = getActivityData();
-
   const previous = data.lastSnapshot || {};
 
   let minutesPlayed = 0;
@@ -947,9 +1000,7 @@ function renderActivityCalendar() {
   if (!container) return;
 
   const days = getActivityData().days || {};
-
   const today = new Date();
-
   const calendarDays = [];
 
   for (let i = 83; i >= 0; i--) {
@@ -1208,10 +1259,7 @@ async function loadAchievements(appid, gameName) {
       );
     }
 
-    // 初期表示
     renderAchievements("all");
-
-    // ページ切り替え
     showPage("achievements");
 
   } catch (error) {
@@ -1377,7 +1425,6 @@ function renderAchievements(filter = "all") {
           : (item.icongray || item.icon || "");
 
         const rare = isRareAchievement(item);
-
         const percent = formatGlobalPercent(item);
 
         return `
@@ -1470,21 +1517,23 @@ function renderAchievements(filter = "all") {
     </div>
   `;
 
-  // 空状態
   if (!filtered.length) {
     const message =
       filter === "rare"
         ? "全体解除率10%以下のレア実績はありません。"
         : "この条件に該当する実績はありません。";
 
-    panel.querySelector(".achievement-list").innerHTML = `
-      <p class="empty-message">
-        ${escapeHTML(message)}
-      </p>
-    `;
+    const list = panel.querySelector(".achievement-list");
+
+    if (list) {
+      list.innerHTML = `
+        <p class="empty-message">
+          ${escapeHTML(message)}
+        </p>
+      `;
+    }
   }
 
-  // 壊れた実績アイコンの処理
   panel.querySelectorAll(".achievement-icon").forEach(image => {
     image.addEventListener("error", () => {
       const placeholder = document.createElement("div");
