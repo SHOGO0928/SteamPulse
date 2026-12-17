@@ -196,6 +196,100 @@ body {
   font-size: 34px;
 }
 
+/* ACTIVITY */
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin: 18px 0 22px;
+}
+
+.activity-card {
+  min-width: 0;
+  padding: 20px;
+  background: linear-gradient(145deg, #1d303c, #192630);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.activity-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.activity-eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+
+.activity-icon {
+  color: var(--blue);
+  font-size: 16px;
+}
+
+.activity-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.activity-status-row strong {
+  font-size: 20px;
+}
+
+.activity-description {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.playing-content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.playing-image,
+.playing-placeholder {
+  width: 120px;
+  height: 56px;
+  flex: 0 0 120px;
+  object-fit: cover;
+  border-radius: 7px;
+  background: var(--panel-light);
+}
+
+.playing-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 25px;
+}
+
+.playing-info {
+  min-width: 0;
+}
+
+.playing-info strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.playing-info p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* STATS */
 
 .stats-grid {
@@ -369,6 +463,144 @@ body {
   transform: scale(.97);
 }
 
+/* RECENT GAMES */
+
+.recent-games-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.recent-game-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.recent-game-card:hover {
+  background: var(--panel-hover);
+  border-color: rgba(102,192,244,.3);
+  transform: translateY(-2px);
+}
+
+.recent-game-image {
+  width: 125px;
+  height: 59px;
+  flex: 0 0 125px;
+  object-fit: cover;
+  border-radius: 7px;
+  background: var(--panel-light);
+}
+
+.recent-game-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.recent-game-info h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.recent-game-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* PLAYTIME RANKING */
+
+.ranking-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ranking-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  transition: background .2s, border-color .2s;
+}
+
+.ranking-card:hover {
+  background: var(--panel-hover);
+  border-color: rgba(102,192,244,.25);
+}
+
+.ranking-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--blue);
+  background: rgba(102,192,244,.1);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ranking-card:nth-child(1) .ranking-number {
+  color: #ffd36a;
+  background: rgba(255,211,106,.12);
+}
+
+.ranking-card:nth-child(2) .ranking-number {
+  color: #c5d1db;
+  background: rgba(197,209,219,.12);
+}
+
+.ranking-card:nth-child(3) .ranking-number {
+  color: #d99b70;
+  background: rgba(217,155,112,.12);
+}
+
+.ranking-info {
+  min-width: 0;
+}
+
+.ranking-info strong {
+  display: block;
+  margin-bottom: 9px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.ranking-bar {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  background: rgba(255,255,255,.07);
+  border-radius: 10px;
+}
+
+.ranking-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b91c3, #66c0f4);
+  border-radius: inherit;
+  transition: width .5s ease;
+}
+
+.ranking-time {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* ACHIEVEMENTS */
 
 .achievement-panel {
@@ -472,6 +704,64 @@ body {
   font-size: 13px;
 }
 
+/* AVATAR FRAME */
+
+.steampulse-avatar-wrap {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  margin-top: -48px;
+  line-height: 0;
+  isolation: isolate;
+  overflow: visible;
+}
+
+.avatar.steampulse-avatar-image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin-top: 0;
+  object-fit: cover;
+}
+
+.steampulse-avatar-video {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.steampulse-avatar-frame {
+  position: absolute;
+  z-index: 3;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  object-fit: contain;
+  pointer-events: none;
+  animation: steamFrameAppear 0.45s ease-out both;
+}
+
+@keyframes steamFrameAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* FOOTER */
 
 footer {
@@ -512,6 +802,28 @@ footer {
   }
 }
 
+@media (max-width: 650px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .activity-card {
+    padding: 17px;
+  }
+
+  .playing-image,
+  .playing-placeholder {
+    width: 105px;
+    height: 50px;
+    flex-basis: 105px;
+  }
+
+  .recent-games-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .topbar {
     padding: 0 5%;
@@ -529,6 +841,12 @@ footer {
   .avatar {
     width: 86px;
     height: 86px;
+  }
+
+  .steampulse-avatar-wrap {
+    width: 86px;
+    height: 86px;
+    flex-basis: 86px;
   }
 
   .profile-info h1 {
@@ -592,206 +910,42 @@ footer {
     height: 46px;
   }
 
-  footer {
-    flex-direction: column;
-  }
-}
-/* =================================
-   SteamPulse Profile Items
-   Global Avatar Frame Fix
-================================= */
-
-.steampulse-avatar-wrap {
-  position: relative;
-  display: block;
-  width: 112px;
-  height: 112px;
-  flex: 0 0 112px;
-  margin-top: -48px;
-  line-height: 0;
-  isolation: isolate;
-  overflow: visible;
-}
-
-.avatar.steampulse-avatar-image {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  margin-top: 0;
-  object-fit: cover;
-}
-
-.steampulse-avatar-video {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.steampulse-avatar-frame {
-  position: absolute;
-  z-index: 3;
-  inset: -5%;
-  width: 110%;
-  height: 110%;
-  object-fit: contain;
-  pointer-events: none;
-  animation: steamFrameAppear 0.45s ease-out both;
-}
-
-@keyframes steamFrameAppear {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@media (max-width: 560px) {
-  .steampulse-avatar-wrap {
-    width: 86px;
-    height: 86px;
-    flex-basis: 86px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .steampulse-avatar-frame {
-    animation: none;
-  }
-}
-/* デバッグJSONを非表示 */
-#profile-items-debug {
-  display: none !important;
-}
-/* =================================
-   SteamPulse Activity Cards
-================================= */
-
-.activity-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
-  margin: 18px 0 22px;
-}
-
-.activity-card {
-  min-width: 0;
-  padding: 20px;
-  background: linear-gradient(145deg, #1d303c, #192630);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.activity-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-
-.activity-eyebrow {
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 1.3px;
-}
-
-.activity-icon {
-  color: var(--blue);
-  font-size: 16px;
-}
-
-.activity-status-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 30px;
-}
-
-.activity-status-row strong {
-  font-size: 20px;
-}
-
-.activity-description {
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.playing-content {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.playing-image,
-.playing-placeholder {
-  width: 120px;
-  height: 56px;
-  flex: 0 0 120px;
-  object-fit: cover;
-  border-radius: 7px;
-  background: var(--panel-light);
-}
-
-.playing-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-size: 25px;
-}
-
-.playing-info {
-  min-width: 0;
-}
-
-.playing-info strong {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-}
-
-.playing-info p {
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.status-dot.offline {
-  background: #77838c;
-}
-
-.status-dot.online {
-  background: var(--green);
-}
-
-@media (max-width: 650px) {
-  .activity-grid {
-    grid-template-columns: 1fr;
+  .ranking-card {
+    grid-template-columns: 34px minmax(0, 1fr);
     gap: 10px;
+    padding: 13px;
   }
 
-  .activity-card {
-    padding: 17px;
+  .ranking-number {
+    width: 32px;
+    height: 32px;
   }
 
-  .playing-image,
-  .playing-placeholder {
+  .ranking-time {
+    grid-column: 2;
+    font-size: 12px;
+  }
+
+  .recent-game-image {
     width: 105px;
     height: 50px;
     flex-basis: 105px;
   }
+
+  footer {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steampulse-avatar-frame,
+  .ranking-bar-fill {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* デバッグJSONを非表示 */
+#profile-items-debug {
+  display: none !important;
 }
