@@ -1,4 +1,3 @@
-
 const API_URL = "https://steampulse-api.s-sawano-2025.workers.dev";
 
 const $ = id => document.getElementById(id);
@@ -16,6 +15,7 @@ let currentGameName = "";
 let isRefreshing = false;
 let autoRefreshTimer = null;
 let playingStartedAt = null;
+let lastPlayingName = "";
 
 const defaultSettings = {
   theme: "blue",
@@ -344,10 +344,11 @@ function renderActivityStatus(profile) {
 // =====================================
 
 function renderCurrentlyPlaying(profile) {
-  const playing = profile.gameName;
+  const playing = profile.gameName || "";
 
   if (!playing) {
     playingStartedAt = null;
+    lastPlayingName = "";
 
     if ($("playing-name")) {
       $("playing-name").textContent = "現在プレイしていません";
@@ -364,8 +365,9 @@ function renderCurrentlyPlaying(profile) {
     return;
   }
 
-  if (!playingStartedAt || currentProfile?.gameName !== playing) {
+  if (!playingStartedAt || lastPlayingName !== playing) {
     playingStartedAt = Date.now();
+    lastPlayingName = playing;
   }
 
   if ($("playing-name")) {
@@ -589,6 +591,7 @@ async function loadProfile() {
     const profile = await api("/profile");
 
     profile.status = normalizeSteamStatus(profile);
+
     currentProfile = profile;
 
     if ($("username")) {
