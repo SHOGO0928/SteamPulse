@@ -4,6 +4,8 @@ const API_URL = "https://steampulse-api.s-sawano-2025.workers.dev";
 const $ = id => document.getElementById(id);
 
 let allGames = [];
+let offlineTimer = null;
+let currentLastLogoff = 0;
 
 // =================================
 // API
@@ -69,17 +71,172 @@ function setStatus(status) {
 
   if (!statusElement || !dot) return;
 
-  statusElement.textContent = status || "Unknown";
-  dot.className = "status-dot";
+  const isOffline = status === "Offline";
 
-  if (status === "Offline") {
-    dot.classList.add("offline");
-  } else if (status === "Busy") {
-    dot.classList.add("busy");
-  } else if (["Away", "Snooze"].includes(status)) {
-    dot.classList.add("away");
+  statusElement.textContent = isOffline
+    ? "Offline"
+    : "Online";
+
+  dot.className = "status-dot";
+  dot.classList.add(isOffline ? "offline" : "online");
+}
+
+// =================================
+// オフライン経過時間
+// =================================
+
+function formatOfflineDuration(timestamp) {
+  const lastLogoff = Number(timestamp);
+
+  if (!lastLogoff || lastLogoff <= 0) {
+    return "最終ログイン時刻を取得できません";
+  }
+
+  const elapsedSeconds = Math.max(
+    0,
+    Math.floor(Date.now() / 1000 - lastLogoff)
+  );
+
+  const days = Math.floor(elapsedSeconds / 86400);
+  const hours = Math.floor((elapsedSeconds % 86400) / 3600);
+  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+
+  if (days > 0) {
+    return `最終ログインから ${days}日 ${hours}時間前`;
+  }
+
+  if (hours > 0) {
+    return `最終ログインから ${hours}時間 ${minutes}分前`;
+  }
+
+  if (minutes > 0) {
+    return `最終ログインから ${minutes}分前`;
+  }
+
+  return "最終ログインから1分未満";
+}
+
+function updateOfflineDuration() {
+  const description = $("offline-duration");
+
+  if (!description) return;
+
+  if (!currentLastLogoff) {
+    description.textContent =
+      "最終ログイン時刻を取得できません";
+
+    return;
+  }
+
+  description.textContent =
+    formatOfflineDuration(currentLastLogoff);
+}
+
+function renderActivityStatus(profile) {
+  const status = profile.status || "Offline";
+  const isOffline = status === "Offline";
+
+  const activityStatus = $("activity-status");
+  const activityDot = $("activity-status-dot");
+  const offlineDuration = $("offline-duration");
+
+  if (!activityStatus || !activityDot || !offlineDuration) {
+    return;
+  }
+
+  activityStatus.textContent = isOffline
+    ? "オフライン"
+    : "オンライン";
+
+  activityDot.className = "status-dot";
+  activityDot.classList.add(
+    isOffline ? "offline" : "online"
+  );
+
+  currentLastLogoff = Number(profile.lastlogoff) || 0;
+
+  if (offlineTimer) {
+    clearInterval(offlineTimer);
+    offlineTimer = null;
+  }
+
+  if (isOffline) {
+    updateOfflineDuration();
+
+    // 1分ごとに経過時間を更新
+    offlineTimer = setInterval(
+      updateOfflineDuration,
+      60 * 1000
+    );
   } else {
-    dot.classList.add("online");
+    offlineDuration.textContent =
+      "Steamに接続しています";
+
+    currentLastLogoff = 0;
+  }
+}
+
+// =================================
+// プレイ中のゲーム
+// =================================
+
+function renderCurrentlyPlaying(profile) {
+  const content = $("playing-content");
+
+  if (!content) return;
+
+  const gameName = profile.gameName;
+  const gameImage = profile.gameImage;
+
+  if (!gameName) {
+    content.innerHTML = `
+      <div class="playing-placeholder">
+        <span>🎮</span>
+      </div>
+
+      <div class="playing-info">
+        <strong>現在プレイ中のゲームはありません</strong>
+        <p>ゲームを起動するとここに表示されます</p>
+      </div>
+    `;
+
+    return;
+  }
+
+  const imageHTML = gameImage
+    ? `
+      <img
+        class="playing-image"
+        src="${escapeHTML(gameImage)}"
+        alt="${escapeHTML(gameName)}"
+      >
+    `
+    : `
+      <div class="playing-placeholder">
+        <span>🎮</span>
+      </div>
+    `;
+
+  content.innerHTML = `
+    ${imageHTML}
+
+    <div class="playing-info">
+      <strong>${escapeHTML(gameName)}</strong>
+      <p>現在プレイ中</p>
+    </div>
+  `;
+
+  const image = content.querySelector(".playing-image");
+
+  if (image) {
+    image.addEventListener("error", () => {
+      const placeholder = document.createElement("div");
+
+      placeholder.className = "playing-placeholder";
+      placeholder.innerHTML = "<span>🎮</span>";
+
+      image.replaceWith(placeholder);
+    }, { once: true });
   }
 }
 
@@ -97,17 +254,17 @@ async function loadProfileItems() {
 
     console.log("PROFILE ITEMS:", data);
 
-    // 装備情報を取得
     const animatedAvatar = data.animatedAvatar || null;
     const avatarFrame = data.avatarFrame || null;
 
-const wrapper = avatar.closest(".steampulse-avatar-wrap");
+    const wrapper = avatar.closest(".steampulse-avatar-wrap");
 
-if (!wrapper) {
-  throw new Error("Avatar wrapper not found");
-}
+    if (!wrapper) {
+      throw new Error("Avatar wrapper not found");
+    }
 
-avatar.classList.add("steampulse-avatar-image");
+    avatar.classList.add("steampulse-avatar-image");
+
     // 古い動画を削除
     wrapper.querySelectorAll(
       ".steampulse-avatar-video"
@@ -185,7 +342,6 @@ avatar.classList.add("steampulse-avatar-image");
         avatarFrame.movieWebmSmall ||
         "";
 
-      // 静止画フレーム
       function showStaticFrame() {
         const frame = document.createElement("img");
 
@@ -193,7 +349,6 @@ avatar.classList.add("steampulse-avatar-image");
         frame.alt = "";
         frame.setAttribute("aria-hidden", "true");
 
-        // imageSmallを優先
         const framePath =
           avatarFrame.imageSmall ||
           avatarFrame.imageLarge ||
@@ -213,7 +368,6 @@ avatar.classList.add("steampulse-avatar-image");
         wrapper.appendChild(frame);
       }
 
-      // 動画フレーム
       if (videoUrl) {
         const video = document.createElement("video");
 
@@ -270,6 +424,7 @@ async function loadProfile() {
 
     const avatar = $("avatar");
 
+    avatar.style.visibility = "visible";
     avatar.src = profile.avatar || "";
 
     avatar.onerror = () => {
@@ -281,12 +436,30 @@ async function loadProfile() {
 
     setStatus(profile.status);
 
+    // 新しいオンライン状況
+    renderActivityStatus(profile);
+
+    // 新しいプレイ中表示
+    renderCurrentlyPlaying(profile);
+
     await loadProfileItems();
 
   } catch (error) {
     $("username").textContent = "プロフィール取得失敗";
 
     setStatus("Offline");
+
+    const activityStatus = $("activity-status");
+    const activityDescription = $("offline-duration");
+
+    if (activityStatus) {
+      activityStatus.textContent = "取得できません";
+    }
+
+    if (activityDescription) {
+      activityDescription.textContent =
+        "Steamプロフィールを取得できませんでした";
+    }
 
     console.error("Profile error:", error);
   }
