@@ -674,3 +674,124 @@ footer {
 #profile-items-debug {
   display: none !important;
 }
+/* =================================
+   SteamPulse Activity Cards
+================================= */
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin: 18px 0 22px;
+}
+
+.activity-card {
+  min-width: 0;
+  padding: 20px;
+  background: linear-gradient(145deg, #1d303c, #192630);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.activity-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.activity-eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+
+.activity-icon {
+  color: var(--blue);
+  font-size: 16px;
+}
+
+.activity-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.activity-status-row strong {
+  font-size: 20px;
+}
+
+.activity-description {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.playing-content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.playing-image,
+.playing-placeholder {
+  width: 120px;
+  height: 56px;
+  flex: 0 0 120px;
+  object-fit: cover;
+  border-radius: 7px;
+  background: var(--panel-light);
+}
+
+.playing-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 25px;
+}
+
+.playing-info {
+  min-width: 0;
+}
+
+.playing-info strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.playing-info p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.status-dot.offline {
+  background: #77838c;
+}
+
+.status-dot.online {
+  background: var(--green);
+}
+
+@media (max-width: 650px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .activity-card {
+    padding: 17px;
+  }
+
+  .playing-image,
+  .playing-placeholder {
+    width: 105px;
+    height: 50px;
+    flex-basis: 105px;
+  }
+}
