@@ -9,218 +9,93 @@
   <title>SteamPulse</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
   <header class="topbar">
-    <a class="logo" href="#">
-      Steam<span>Pulse</span>
-    </a>
-
-    <div class="topbar-right">
-      <span class="live-dot"></span>
-      <span>PERSONAL DASHBOARD</span>
-    </div>
+    <a class="logo" href="#">Steam<span>Pulse</span></a>
+    <div class="topbar-right"><span class="live-dot"></span><span>PERSONAL DASHBOARD</span></div>
   </header>
 
   <main class="container">
-
-    <!-- PROFILE -->
     <section class="profile-card">
-      <div class="profile-cover">
-        <span class="cover-label">STEAM PROFILE</span>
-      </div>
-
+      <div class="profile-cover"><span class="cover-label">STEAM PROFILE</span></div>
       <div class="profile-content">
         <div class="steampulse-avatar-wrap">
-          <img
-            id="avatar"
-            class="avatar steampulse-avatar-image"
-            src=""
-            alt="Steam avatar"
-          >
+          <img id="avatar" class="avatar steampulse-avatar-image" src="" alt="Steam avatar">
         </div>
-
         <div class="profile-info">
           <h1 id="username">読み込み中...</h1>
-
-          <div class="profile-status">
-            <span id="status-dot" class="status-dot"></span>
-            <span id="status">Steamに接続中...</span>
-          </div>
-
-          <a
-            id="profile-link"
-            href="#"
-            target="_blank"
-            rel="noopener"
-          >
-            Steamプロフィールを開く ↗
-          </a>
+          <div class="profile-status"><span id="status-dot" class="status-dot"></span><span id="status">Steamに接続中...</span></div>
+          <a id="profile-link" href="#" target="_blank" rel="noopener">Steamプロフィールを開く ↗</a>
         </div>
-
-        <div class="level-card">
-          <span class="level-label">STEAM LEVEL</span>
-          <strong id="steam-level">--</strong>
-        </div>
+        <div class="level-card"><span class="level-label">STEAM LEVEL</span><strong id="steam-level">--</strong></div>
       </div>
     </section>
 
-    <!-- ONLINE STATUS / PLAYING -->
+    <section class="section">
+      <div class="section-heading"><div><span class="eyebrow">PROFILE DETAILS</span><h2>Steamプロフィール詳細</h2><p class="section-description">Steamから取得できる公開情報</p></div></div>
+      <div id="profile-details" class="profile-details-grid"><p class="loading">読み込み中...</p></div>
+    </section>
+
     <section class="activity-grid">
-
       <article class="activity-card">
-        <div class="activity-heading">
-          <span class="activity-eyebrow">ONLINE STATUS</span>
-          <span class="activity-icon">●</span>
-        </div>
-
-        <div class="activity-status-row">
-          <span id="activity-status-dot" class="status-dot"></span>
-          <strong id="activity-status">読み込み中...</strong>
-        </div>
-
-        <p id="offline-duration" class="activity-description">
-          Steamの状態を確認しています...
-        </p>
+        <div class="activity-heading"><span class="activity-eyebrow">ONLINE STATUS</span><span class="activity-icon">●</span></div>
+        <div class="activity-status-row"><span id="activity-status-dot" class="status-dot"></span><strong id="activity-status">読み込み中...</strong></div>
+        <p id="offline-duration" class="activity-description">Steamの状態を確認しています...</p>
       </article>
-
       <article class="activity-card playing-card">
-        <div class="activity-heading">
-          <span class="activity-eyebrow">CURRENTLY PLAYING</span>
-          <span class="activity-icon">🎮</span>
-        </div>
-
+        <div class="activity-heading"><span class="activity-eyebrow">CURRENTLY PLAYING</span><span class="activity-icon">🎮</span></div>
         <div id="playing-content" class="playing-content">
-          <div class="playing-placeholder">
-            <span>🎮</span>
-          </div>
-
-          <div class="playing-info">
-            <strong id="playing-name">読み込み中...</strong>
-            <p id="playing-description">ゲーム情報を取得しています...</p>
-          </div>
+          <div class="playing-placeholder"><span>🎮</span></div>
+          <div class="playing-info"><strong id="playing-name">読み込み中...</strong><p id="playing-description">ゲーム情報を取得しています...</p></div>
         </div>
       </article>
-
     </section>
 
-    <!-- STATS -->
     <section class="stats-grid">
-
-      <article class="stat-card">
-        <span class="stat-label">所有ゲーム</span>
-        <strong id="total-games">--</strong>
-        <span class="stat-sub">TOTAL GAMES</span>
-      </article>
-
-      <article class="stat-card">
-        <span class="stat-label">総プレイ時間</span>
-        <strong id="total-hours">--</strong>
-        <span class="stat-sub">TOTAL PLAYTIME</span>
-      </article>
-
-      <article class="stat-card">
-        <span class="stat-label">実績解除数</span>
-        <strong id="total-achievements">--</strong>
-        <span class="stat-sub">UNLOCKED ACHIEVEMENTS</span>
-      </article>
-
+      <article class="stat-card"><span class="stat-label">所有ゲーム</span><strong id="total-games">--</strong><span class="stat-sub">TOTAL GAMES</span></article>
+      <article class="stat-card"><span class="stat-label">総プレイ時間</span><strong id="total-hours">--</strong><span class="stat-sub">TOTAL PLAYTIME</span></article>
+      <article class="stat-card"><span class="stat-label">実績解除数</span><strong id="total-achievements">--</strong><span class="stat-sub">UNLOCKED ACHIEVEMENTS</span></article>
     </section>
 
-    <!-- RECENT GAMES -->
     <section class="section">
-
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">RECENTLY PLAYED</span>
-          <h2>最近プレイしたゲーム</h2>
-          <p class="section-description">
-            直近2週間のプレイ履歴
-          </p>
-        </div>
-      </div>
-
-      <div id="recent-games-list" class="recent-games-list">
-        <p class="loading">最近のゲームを読み込んでいます...</p>
-      </div>
-
+      <div class="section-heading"><div><span class="eyebrow">RECENTLY PLAYED</span><h2>最近プレイしたゲーム</h2><p class="section-description">直近2週間のプレイ履歴</p></div></div>
+      <div id="recent-games-list" class="recent-games-list"><p class="loading">最近のゲームを読み込んでいます...</p></div>
     </section>
 
-    <!-- PLAYTIME RANKING -->
     <section class="section">
-
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">PLAYTIME RANKING</span>
-          <h2>プレイ時間ランキング</h2>
-          <p class="section-description">
-            総プレイ時間が長いゲーム TOP10
-          </p>
-        </div>
-      </div>
-
-      <div id="ranking-list" class="ranking-list">
-        <p class="loading">ランキングを作成しています...</p>
-      </div>
-
+      <div class="section-heading"><div><span class="eyebrow">PLAYTIME RANKING</span><h2>プレイ時間ランキング</h2><p class="section-description">総プレイ時間が長いゲーム TOP10</p></div></div>
+      <div id="ranking-list" class="ranking-list"><p class="loading">ランキングを作成しています...</p></div>
     </section>
 
-    <!-- GAME LIBRARY -->
     <section class="section">
-
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">YOUR LIBRARY</span>
-          <h2>ゲームライブラリ</h2>
-          <p class="section-description">
-            所有しているゲームとプレイ時間
-          </p>
-        </div>
-
-        <input
-          id="game-search"
-          class="search"
-          type="search"
-          placeholder="ゲームを検索..."
-          autocomplete="off"
-        >
+      <div class="section-heading"><div><span class="eyebrow">PLAY ACTIVITY</span><h2>プレイ履歴カレンダー</h2><p class="section-description">SteamPulseが記録したプレイ時間の変化</p></div></div>
+      <div class="calendar-card">
+        <div class="calendar-legend"><span>少ない</span><i class="activity-level level-0"></i><i class="activity-level level-1"></i><i class="activity-level level-2"></i><i class="activity-level level-3"></i><i class="activity-level level-4"></i><span>多い</span></div>
+        <div id="activity-calendar" class="activity-calendar"><p class="loading">カレンダーを準備しています...</p></div>
+        <p class="calendar-note">※ 過去のSteam履歴は取得できません。記録開始後、SteamPulseを開いた時点の累計プレイ時間の差分を保存します。</p>
       </div>
-
-      <div id="game-list" class="game-list">
-        <p class="loading">ゲームを読み込んでいます...</p>
-      </div>
-
     </section>
 
-    <!-- ACHIEVEMENTS -->
     <section class="section">
-
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">ACHIEVEMENTS</span>
-          <h2>ゲーム実績</h2>
-          <p class="section-description">
-            ゲームごとの実績解除状況
-          </p>
-        </div>
-      </div>
-
-      <div id="achievement-panel" class="achievement-panel">
-        <div class="empty-state">
-          <span class="empty-icon">🏆</span>
-          <p>ゲームライブラリから「実績を見る」を選択してください。</p>
-        </div>
-      </div>
-
+      <div class="section-heading"><div><span class="eyebrow">FAVORITES</span><h2>お気に入りゲーム</h2><p class="section-description">ゲーム一覧の☆ボタンで登録できます。このブラウザに保存されます。</p></div></div>
+      <div id="favorite-games-list" class="favorite-games-list"><p class="empty-message">まだお気に入りがありません。</p></div>
     </section>
 
-    <footer>
-      <span>STEAMPULSE</span>
-      <span>PERSONAL STEAM DASHBOARD</span>
-    </footer>
+    <section class="section">
+      <div class="section-heading">
+        <div><span class="eyebrow">YOUR LIBRARY</span><h2>ゲームライブラリ</h2><p class="section-description">所有しているゲームとプレイ時間</p></div>
+        <input id="game-search" class="search" type="search" placeholder="ゲームを検索..." autocomplete="off">
+      </div>
+      <div id="game-list" class="game-list"><p class="loading">ゲームを読み込んでいます...</p></div>
+    </section>
 
+    <section class="section">
+      <div class="section-heading"><div><span class="eyebrow">ACHIEVEMENTS</span><h2>ゲーム実績</h2><p class="section-description">ゲームごとの実績解除状況</p></div></div>
+      <div id="achievement-panel" class="achievement-panel"><div class="empty-state"><span class="empty-icon">🏆</span><p>ゲームライブラリから「実績を見る」を選択してください。</p></div></div>
+    </section>
+
+    <footer><span>STEAMPULSE</span><span>PERSONAL STEAM DASHBOARD</span></footer>
   </main>
-
   <script src="js/app.js"></script>
 </body>
 </html>
