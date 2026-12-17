@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const FAVORITES_KEY = "steampulse_favorites";
 const ACTIVITY_KEY = "steampulse_activity";
 const SETTINGS_KEY = "steampulse_settings";
+const PLAYING_SESSION_KEY = "steampulse_playing_session";
 
 const RARE_ACHIEVEMENT_LIMIT = 10;
 
@@ -16,6 +17,7 @@ let isRefreshing = false;
 let autoRefreshTimer = null;
 let playingStartedAt = null;
 let lastPlayingName = "";
+let playingTimer = null;
 
 const defaultSettings = {
   theme: "blue",
@@ -249,64 +251,46 @@ function normalizeSteamStatus(profileOrStatus) {
     ? (profileOrStatus.status ?? profileOrStatus.personastate)
     : profileOrStatus;
 
-  const numericStatuses = {
-    0: "Offline",
-    1: "Online",
-    2: "Busy",
-    3: "Away",
-    4: "Snooze",
-    5: "Looking to Trade",
-    6: "Looking to Play"
-  };
-
   if (
     typeof raw === "number" ||
     /^\d+$/.test(String(raw ?? "").trim())
   ) {
-    return numericStatuses[Number(raw)] || "Unknown";
+    return Number(raw) === 0 ? "Offline" : "Online";
   }
 
-  const value = String(raw ?? "").trim();
+  const value = String(raw ?? "").trim().toLowerCase();
 
-  if (!value) return "Unknown";
+  if (!value) return "Offline";
 
-  const known = {
-    offline: "Offline",
-    online: "Online",
-    busy: "Busy",
-    away: "Away",
-    snooze: "Snooze",
-    "looking to trade": "Looking to Trade",
-    "looking to play": "Looking to Play"
-  };
+  if (
+    value === "offline" ||
+    value === "0"
+  ) {
+    return "Offline";
+  }
 
-  return known[value.toLowerCase()] || value;
+  return "Online";
 }
 
 function setStatus(status) {
   status = normalizeSteamStatus(status);
 
-  const online =
-    status !== "Offline" &&
-    status !== "Unknown";
+  const online = status === "Online";
 
   if ($("status")) {
-    $("status").textContent =
-      status === "Unknown" ? "不明" : status;
+    $("status").textContent = status;
   }
 
   ["status-dot", "activity-status-dot"].forEach(id => {
     const dot = $(id);
 
     if (dot) {
-      dot.className =
-        `status-dot ${online ? "online" : "offline"}`;
+      dot.className = `status-dot ${online ? "online" : "offline"}`;
     }
   });
 
   if ($("activity-status")) {
-    $("activity-status").textContent =
-      status === "Unknown" ? "不明" : status;
+    $("activity-status").textContent = status;
   }
 }
 
@@ -329,10 +313,6 @@ function renderActivityStatus(profile) {
     $("offline-duration").textContent =
       `最終オンラインから ${hours}時間 ${minutes}分`;
 
-  } else if (status === "Unknown") {
-    $("offline-duration").textContent =
-      "Steamのオンライン状況を取得できません";
-
   } else {
     $("offline-duration").textContent =
       "現在Steamに接続しています";
@@ -343,12 +323,140 @@ function renderActivityStatus(profile) {
 // CURRENTLY PLAYING
 // =====================================
 
+function getPlayingSession() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(PLAYING_SESSION_KEY) || "null"
+    );
+
+    if (
+      saved &&
+      typeof saved.startedAt === "number" &&
+      saved.gameName
+    ) {
+      return saved;
+    }
+
+    return null;
+
+  } catch {
+    return null;
+  }
+}
+
+function savePlayingSession(gameId, gameName, startedAt) {
+  try {
+    localStorage.setItem(
+      PLAYING_SESSION_KEY,
+      JSON.stringify({
+        gameId: String(gameId || ""),
+        gameName,
+        startedAt
+      })
+    );
+  } catch (error) {
+    console.warn("Could not save playing session:", error);
+  }
+}
+
+function clearPlayingSession() {
+  playingStartedAt = null;
+  lastPlayingName = "";
+
+  try {
+    localStorage.removeItem(PLAYING_SESSION_KEY);
+  } catch (error) {
+    console.warn("Could not clear playing session:", error);
+  }
+}
+
+function getCurrentGameImage(profile) {
+  if (profile.gameImage) {
+    return profile.gameImage;
+  }
+
+  const gameId = Number(profile.gameId || profile.gameid);
+
+  if (!gameId || !Number.isFinite(gameId)) {
+    return "";
+  }
+
+  return `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${gameId}/header.jpg`;
+}
+
+function renderPlayingImage(profile) {
+  const content = $("playing-content");
+
+  if (!content) return;
+
+  let image = content.querySelector(".playing-game-image");
+  const placeholder = content.querySelector(".playing-placeholder");
+
+  const imageUrl = getCurrentGameImage(profile);
+
+  if (!imageUrl) {
+    image?.remove();
+
+    if (placeholder) {
+      placeholder.style.display = "";
+    }
+
+    return;
+  }
+
+  if (!image) {
+    image = document.createElement("img");
+    image.className = "playing-game-image";
+    image.alt = "";
+    image.loading = "lazy";
+
+    image.style.width = "110px";
+    image.style.height = "62px";
+    image.style.objectFit = "cover";
+    image.style.borderRadius = "8px";
+    image.style.flexShrink = "0";
+
+    content.insertBefore(
+      image,
+      content.querySelector(".playing-info")
+    );
+  }
+
+  if (placeholder) {
+    placeholder.style.display = "none";
+  }
+
+  if (image.src !== imageUrl) {
+    image.src = imageUrl;
+  }
+
+  image.onerror = () => {
+    image.remove();
+
+    if (placeholder) {
+      placeholder.style.display = "";
+    }
+  };
+}
+
 function renderCurrentlyPlaying(profile) {
   const playing = profile.gameName || "";
+  const gameId = String(profile.gameId || profile.gameid || "");
 
   if (!playing) {
-    playingStartedAt = null;
-    lastPlayingName = "";
+    clearPlayingSession();
+
+    const content = $("playing-content");
+
+    if (content) {
+      content.querySelector(".playing-game-image")?.remove();
+
+      const placeholder = content.querySelector(".playing-placeholder");
+
+      if (placeholder) {
+        placeholder.style.display = "";
+      }
+    }
 
     if ($("playing-name")) {
       $("playing-name").textContent = "現在プレイしていません";
@@ -365,10 +473,26 @@ function renderCurrentlyPlaying(profile) {
     return;
   }
 
-  if (!playingStartedAt || lastPlayingName !== playing) {
+  const saved = getPlayingSession();
+
+  const sameGame =
+    saved &&
+    saved.gameName === playing &&
+    String(saved.gameId || "") === gameId;
+
+  if (sameGame) {
+    playingStartedAt = saved.startedAt;
+  } else {
     playingStartedAt = Date.now();
-    lastPlayingName = playing;
+
+    savePlayingSession(
+      gameId,
+      playing,
+      playingStartedAt
+    );
   }
+
+  lastPlayingName = playing;
 
   if ($("playing-name")) {
     $("playing-name").textContent = playing;
@@ -378,21 +502,34 @@ function renderCurrentlyPlaying(profile) {
     $("playing-description").textContent = "現在プレイ中";
   }
 
+  renderPlayingImage(profile);
   updatePlayingElapsed();
 }
 
 function updatePlayingElapsed() {
   if (!playingStartedAt || !$("playing-elapsed")) return;
 
-  const seconds = Math.floor(
-    (Date.now() - playingStartedAt) / 1000
+  const seconds = Math.max(
+    0,
+    Math.floor((Date.now() - playingStartedAt) / 1000)
   );
 
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
 
   $("playing-elapsed").textContent =
-    `このセッション: ${hours}時間 ${minutes % 60}分`;
+    `このセッション: ${hours}時間 ${remainingMinutes}分`;
+}
+
+function startPlayingTimer() {
+  if (playingTimer) {
+    clearInterval(playingTimer);
+  }
+
+  playingTimer = setInterval(() => {
+    updatePlayingElapsed();
+  }, 1000);
 }
 
 // =====================================
@@ -1690,6 +1827,8 @@ async function initialize() {
 
   renderActivityCalendar();
   renderPlaytimeChart();
+
+  startPlayingTimer();
 
   await refreshAll(false);
 
