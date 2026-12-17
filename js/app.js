@@ -163,7 +163,6 @@ function renderActivityStatus(profile) {
   if (isOffline) {
     updateOfflineDuration();
 
-    // 1分ごとに経過時間を更新
     offlineTimer = setInterval(
       updateOfflineDuration,
       60 * 1000
@@ -265,7 +264,6 @@ async function loadProfileItems() {
 
     avatar.classList.add("steampulse-avatar-image");
 
-    // 古い動画を削除
     wrapper.querySelectorAll(
       ".steampulse-avatar-video"
     ).forEach(video => {
@@ -273,7 +271,6 @@ async function loadProfileItems() {
       video.remove();
     });
 
-    // 古いフレームを削除
     wrapper.querySelectorAll(
       ".steampulse-avatar-frame"
     ).forEach(frame => {
@@ -284,9 +281,7 @@ async function loadProfileItems() {
       frame.remove();
     });
 
-    // -----------------------------
     // アニメーションアバター
-    // -----------------------------
 
     if (animatedAvatar) {
       const videoUrl =
@@ -330,9 +325,7 @@ async function loadProfileItems() {
       }
     }
 
-    // -----------------------------
     // アバターフレーム
-    // -----------------------------
 
     if (avatarFrame) {
       const videoUrl =
@@ -436,10 +429,7 @@ async function loadProfile() {
 
     setStatus(profile.status);
 
-    // 新しいオンライン状況
     renderActivityStatus(profile);
-
-    // 新しいプレイ中表示
     renderCurrentlyPlaying(profile);
 
     await loadProfileItems();
@@ -515,6 +505,162 @@ function setupGameImages() {
       img.replaceWith(placeholder);
     });
   });
+}
+
+// =================================
+// 最近プレイしたゲーム
+// =================================
+
+function renderRecentGames(games) {
+  const list = $("recent-games-list");
+
+  if (!list) return;
+
+  if (!games.length) {
+    list.innerHTML = `
+      <p class="empty-message">
+        最近プレイしたゲームはありません。
+      </p>
+    `;
+
+    return;
+  }
+
+  list.innerHTML = games.map(game => {
+    const name = game.name || "Unknown Game";
+    const image = game.header_image || "";
+
+    return `
+      <article class="recent-game-card">
+
+        ${
+          image
+            ? `
+              <img
+                class="recent-game-image"
+                src="${escapeHTML(image)}"
+                alt="${escapeHTML(name)}"
+                loading="lazy"
+              >
+            `
+            : `
+              <div class="recent-game-image"></div>
+            `
+        }
+
+        <div class="recent-game-info">
+          <h3>${escapeHTML(name)}</h3>
+
+          <p>
+            直近2週間：
+            ${formatPlaytime(game.playtime_2weeks)}
+          </p>
+
+          <p>
+            総プレイ時間：
+            ${formatPlaytime(game.playtime_forever)}
+          </p>
+        </div>
+
+      </article>
+    `;
+  }).join("");
+
+  list.querySelectorAll(".recent-game-image").forEach(image => {
+    image.addEventListener("error", () => {
+      image.style.visibility = "hidden";
+    }, { once: true });
+  });
+}
+
+async function loadRecentGames() {
+  const list = $("recent-games-list");
+
+  try {
+    const data = await api("/recent-games");
+
+    const games = data.games || [];
+
+    renderRecentGames(games);
+
+  } catch (error) {
+    if (list) {
+      list.innerHTML = `
+        <p class="error-message">
+          最近プレイしたゲームを取得できませんでした。
+        </p>
+      `;
+    }
+
+    console.error("Recent games error:", error);
+  }
+}
+
+// =================================
+// プレイ時間ランキング TOP10
+// =================================
+
+function renderTopRanking(games) {
+  const list = $("ranking-list");
+
+  if (!list) return;
+
+  const ranking = [...games]
+    .filter(game => Number(game.playtime_forever) > 0)
+    .sort((a, b) =>
+      Number(b.playtime_forever || 0) -
+      Number(a.playtime_forever || 0)
+    )
+    .slice(0, 10);
+
+  if (!ranking.length) {
+    list.innerHTML = `
+      <p class="empty-message">
+        ランキングを表示できるゲームがありません。
+      </p>
+    `;
+
+    return;
+  }
+
+  const highestPlaytime =
+    Number(ranking[0].playtime_forever) || 1;
+
+  list.innerHTML = ranking.map((game, index) => {
+    const minutes = Number(game.playtime_forever) || 0;
+
+    const percentage = Math.max(
+      1,
+      (minutes / highestPlaytime) * 100
+    );
+
+    return `
+      <article class="ranking-card">
+
+        <div class="ranking-number">
+          ${index + 1}
+        </div>
+
+        <div class="ranking-info">
+          <strong>
+            ${escapeHTML(game.name || "Unknown Game")}
+          </strong>
+
+          <div class="ranking-bar">
+            <div
+              class="ranking-bar-fill"
+              style="width: ${percentage}%"
+            ></div>
+          </div>
+        </div>
+
+        <div class="ranking-time">
+          ${formatPlaytime(minutes)}
+        </div>
+
+      </article>
+    `;
+  }).join("");
 }
 
 // =================================
@@ -623,9 +769,15 @@ async function loadGames() {
 
     renderGames(allGames);
 
+    // TOP10ランキングを作成
+    renderTopRanking(allGames);
+
   } catch (error) {
     $("game-list").innerHTML =
       '<p class="error-message">ゲーム一覧を取得できませんでした。</p>';
+
+    $("ranking-list").innerHTML =
+      '<p class="error-message">ランキングを取得できませんでした。</p>';
 
     console.error("Games error:", error);
   }
@@ -791,7 +943,8 @@ async function initialize() {
   await Promise.all([
     loadProfile(),
     loadLevel(),
-    loadGames()
+    loadGames(),
+    loadRecentGames()
   ]);
 }
 
