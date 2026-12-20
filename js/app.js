@@ -40,7 +40,7 @@ function render() {
   list.innerHTML = games.map((game) => {
     const id = String(game.appid);
     const favorite = state.favorites.has(id);
-    const art = game.header_image || `https://cdn.cloudflare.steamstatic.com/steam/apps/${encodeURIComponent(id)}/header.jpg`;
+    const art = game.header_image || "";
     const last = game.rtime_last_played ? new Date(Number(game.rtime_last_played) * 1000).toLocaleDateString("ja-JP") : "未プレイ";
     return `<article class="game-row">
       <img class="game-art" src="${safeText(art)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
