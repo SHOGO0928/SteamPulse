@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171d25">
+  <title>SteamPulse 3.0</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="./" aria-label="SteamPulse ホーム"><span class="brand-mark">S</span><span>STEAM<span class="brand-light">PULSE</span><small>VERSION 3.0</small></span></a>
+      <div class="nav-label">メニュー</div>
+      <nav class="main-nav" aria-label="メインメニュー">
+        <a class="nav-item active" href="#library"><span class="nav-icon">▤</span>ライブラリ</a>
+        <a class="nav-item" href="#recent"><span class="nav-icon">◷</span>最近プレイ</a>
+        <a class="nav-item" href="#favorites"><span class="nav-icon">☆</span>お気に入り</a>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>ローカルデータモード</span></div>
+    </aside>
+
+    <main class="main-content" id="library">
+      <header class="topbar">
+        <div class="breadcrumb">STEAMPULSE <span>/</span> MY LIBRARY</div>
+        <div class="profile-chip"><div class="avatar">S</div><div><strong id="player-name">Steam User</strong><small>マイライブラリ</small></div><span class="online-dot"></span></div>
+      </header>
+
+      <section class="page-heading">
+        <div><p class="eyebrow">YOUR COLLECTION</p><h1>ゲームライブラリ</h1><p class="subheading">遊んだゲームも、これから遊ぶゲームも。ここに集約。</p></div>
+        <div class="library-total"><strong id="game-count">0</strong><span>GAMES</span></div>
+      </section>
+
+      <section class="toolbar" aria-label="ライブラリ操作">
+        <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="ゲームを検索..." autocomplete="off"></label>
+        <div class="toolbar-actions">
+          <select id="sort" aria-label="並び替え"><option value="playtime">プレイ時間順</option><option value="name">名前順</option><option value="recent">最近プレイ順</option></select>
+          <select id="filter" aria-label="表示フィルター"><option value="all">すべてのゲーム</option><option value="favorites">お気に入り</option><option value="played">プレイ済み</option></select>
+        </div>
+      </section>
+
+      <section class="library-section">
+        <div class="section-heading"><div><h2>すべてのゲーム</h2><span id="result-label">ライブラリを読み込み中...</span></div><span class="view-label">LIST VIEW</span></div>
+        <div class="game-list" id="game-list" aria-live="polite"></div>
+      </section>
+
+      <footer class="footer"><span>STEAMPULSE 3.0</span><span>BUILT FOR YOUR GAME TIME</span></footer>
+    </main>
+  </div>
+</body>
+</html>
