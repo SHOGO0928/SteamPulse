@@ -251,25 +251,38 @@ function normalizeSteamStatus(profileOrStatus) {
     ? (profileOrStatus.status ?? profileOrStatus.personastate)
     : profileOrStatus;
 
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return "Unknown";
+  }
+
   if (
     typeof raw === "number" ||
-    /^\d+$/.test(String(raw ?? "").trim())
+    /^\d+$/.test(String(raw).trim())
   ) {
-    return Number(raw) === 0 ? "Offline" : "Online";
+    const state = Number(raw);
+
+    if (state === 0) return "Offline";
+    if (state >= 1 && state <= 6) return "Online";
+
+    return "Unknown";
   }
 
-  const value = String(raw ?? "").trim().toLowerCase();
+  const value = String(raw).trim().toLowerCase();
 
-  if (!value) return "Offline";
+  if (value === "offline") return "Offline";
 
   if (
-    value === "offline" ||
-    value === "0"
+    value === "online" ||
+    value === "busy" ||
+    value === "away" ||
+    value === "snooze" ||
+    value === "looking to trade" ||
+    value === "looking to play"
   ) {
-    return "Offline";
+    return "Online";
   }
 
-  return "Online";
+  return "Unknown";
 }
 
 function setStatus(status) {
@@ -313,9 +326,12 @@ function renderActivityStatus(profile) {
     $("offline-duration").textContent =
       `最終オンラインから ${hours}時間 ${minutes}分`;
 
-  } else {
+  } else if (status === "Online") {
     $("offline-duration").textContent =
       "現在Steamに接続しています";
+  } else {
+    $("offline-duration").textContent =
+      "Steamの状態を取得できません";
   }
 }
 
